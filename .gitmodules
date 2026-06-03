@@ -1,5 +1,5 @@
-[submodule "cimgui"]
-  path = cimgui
-  url = https://github.com/cimgui/cimgui
-  branch = master
+[submodule "dear_bindings"]
+  path = dear_bindings
+  url = https://github.com/dearimgui/dear_bindings
+  branch = main
   shallow = 1
