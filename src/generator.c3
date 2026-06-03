@@ -1,0 +1,322 @@
+import std::io;
+import std::encoding::json;
+import std::collections::object;
+import std::collections::list;
+import std::collections::maybe;
+
+struct Define {
+  String name;            // The name of the define
+  Maybe{String} content;  // The textual content of the define
+}
+
+struct EnumElement {
+  String name;                    // The name of the element
+  Maybe{String} value_expression; // The value of the element as it originally appeared in the source
+  int value;                      // The calculated value of the element as an integer
+  bool is_count;                  // Indicates that the value is used to store the count of items in the enum
+}
+
+struct Enum {
+  String name;                          // The name of the enum
+  String original_fully_qualified_name; // The name of the enum as it appeared in the original C++ API
+  Maybe{String} storage_type;           // The storage type of the enum (if specified)
+  bool is_flags_enum;                   // Is this enum a bitfield composed of multiple flags?
+  List{EnumElement} elements;           // A list of elements
+}
+
+struct Argument {
+  String name;                 // The argument name
+  Type type;                   // The argument type
+  bool is_array;               // Is this an array argument?
+  Maybe{String} array_bounds;  // Array bounds, if this is an array argument
+  bool is_varargs;             // Is this a varargs argument?
+  bool is_instance_pointer;    // Is this the instance pointer? (i.e. the 'this' pointer for a class function)
+  Maybe{String} default_value; // The default value, if present
+}
+
+struct TypeDetails {
+  String flavour;           // The "flavour" (variant) of the type for which the details are supplied
+  Type return_type;         // The function return type
+  List{Argument} arguments; // A list of function arguments (see "function arguments")
+}
+
+struct Type {
+  String declaration;               // The C-style declaration of the type
+  Maybe{TypeDetails*} type_details; // Parsed details of the type (where applicable)
+  TypeDescription* description;     // A description of the type in machine-readable terms (see "type descriptions")
+}
+
+struct TypeDef {
+  String name; // The name of the typedef
+  Type type;   // The defined type (as a generic type element)
+}
+
+struct Api {
+  List{Define} defines;
+  List{Enum} enums;
+  List{TypeDef} typedefs;
+  Object* structs;
+  Object* functions;
+}
+
+enum Kind {
+  TYPE,
+  FUNCTION,
+  ARRAY,
+  POINTER,
+  BUILTIN,
+  USER,
+}
+
+struct KindType {
+  String name;
+  TypeDescription* inner_type; // TODO: This shoudn't be a pointer, but it's the easiest fix to recursive KindType declaration.
+}
+
+struct KindFunction {
+  TypeDescription* return_type;
+  List{TypeDescription*} parameters;
+}
+
+struct KindArray {
+  String bounds;
+  TypeDescription* inner_type;
+}
+
+struct KindPointer {
+  bool is_nullable;
+  bool is_reference;
+  TypeDescription* inner_type;
+}
+
+struct KindBuiltin {
+  String builtin_type;
+}
+
+struct KindUser {
+  String name;
+}
+
+struct TypeDescription {
+  Kind kind;
+  union {
+    KindType type;
+    KindFunction function;
+    KindArray array;
+    KindPointer pointer;
+    KindBuiltin builtin;
+    KindUser user;
+  }
+}
+
+fn List{TypeDescription*} to_function_parameters(Object* parameters) {
+  assert(parameters.is_array());
+  List{TypeDescription*} params;
+
+  foreach (param : parameters.array) {
+    params.push(to_description(param));
+  }
+
+  return params;
+}
+
+fn TypeDescription* to_description(Object* description) {
+  String kind = description.get_string("kind")!!;
+
+  switch (kind) {
+    case "Type":
+      return mem::tnew(TypeDescription, {
+        .kind = TYPE,
+        .type = {
+          .name = description.get_string("name")!!,
+          .inner_type = to_description(description.get("inner_type")!!),
+        },
+      });
+    case "Function":
+      return mem::tnew(TypeDescription, {
+        .kind = FUNCTION,
+        .function = {
+          .return_type = to_description(description.get("return_type")!!),
+          .parameters = to_function_parameters(description.get("parameters")!!),
+        },
+      });
+    case "Array":
+      return mem::tnew(TypeDescription, {
+        .kind = ARRAY,
+        .array = {
+          .bounds = description.get_string("bounds")!!,
+          .inner_type = to_description(description.get("inner_type")!!),
+        },
+      });
+    case "Pointer":
+      return mem::tnew(TypeDescription, {
+        .kind = POINTER,
+        .pointer = {
+          .is_nullable = description.get_bool("is_nullable") ?? false,
+          .is_reference = description.get_bool("is_reference") ?? false,
+          .inner_type = to_description(description.get("inner_type")!!),
+        },
+      });
+    case "Builtin":
+      return mem::tnew(TypeDescription, {
+        .kind = BUILTIN,
+        .builtin = {
+          .builtin_type = description.get_string("builtin_type")!!
+        }
+      });
+    case "User":
+      return mem::tnew(TypeDescription, {
+        .kind = USER,
+        .user = {
+          .name = description.get_string("name")!!
+        }
+      });
+    default:
+      return mem::tnew(TypeDescription, {});
+  }
+}
+
+fn Object* get_file_json(String file_path) {
+  io::File handle = file::open(file_path, "r")!!;
+  defer (void)handle.close();
+
+  return json::temp_load(&handle, JSON)!!;
+}
+
+macro @to_maybe(#value) {
+  return @ok(#value) ? maybe::value{String}(#value!!) : EMPTY{String};
+}
+
+macro @to_maybe_object(#value) {
+  return @ok(#value) ? maybe::value{Object*}(#value!!) : EMPTY{Object*};
+}
+
+fn List{Define} to_defines(Object* defines) {
+  assert(defines.is_array());
+
+  List{Define} out;
+  out.tinit();
+
+  foreach (entry : defines.array) {
+    out.push({
+      .name = entry.get_string("name")!!,
+      .content = @to_maybe(entry.get_string("content")),
+    });
+  }
+
+  return out;
+}
+
+fn List{EnumElement} to_enum_elements(Object* enum_elements) {
+  assert(enum_elements.is_array());
+
+  List{EnumElement} out;
+  out.tinit();
+
+  foreach (entry : enum_elements.array) {
+    out.push({
+      .name = entry.get_string("name")!!,
+      .value_expression = @to_maybe(entry.get_string("value_expression")),
+      .value = entry.get_int("value")!!,
+      .is_count = entry.get_bool("is_count")!!,
+    });
+  }
+
+  return out;
+}
+
+fn List{Enum} to_enums(Object* enums) {
+  assert(enums.is_array());
+
+  List{Enum} out;
+  out.tinit();
+
+  foreach (entry : enums.array) {
+    out.push({
+      .name = entry.get_string("name")!!,
+      .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
+      .storage_type = @to_maybe(entry.get_string("storage_type")),
+      .is_flags_enum = entry.get_bool("is_flags_enum")!!,
+      .elements = to_enum_elements(entry.get("elements")!!),
+    });
+  }
+
+  return out;
+}
+
+fn List{Argument} to_arguments(Object* arguments) {
+  assert(arguments.is_array());
+  List{Argument} out;
+  out.tinit();
+
+  foreach (arg : arguments.array) {
+    out.push({
+      .name = arg.get_string("name")!!,
+      .type = to_type(arg.get("type")!!),
+      .is_array = arg.get_bool("is_array") ?? false,
+      .array_bounds = @to_maybe(arg.get_string("array_bounds")),
+      .is_varargs = arg.get_bool("is_varargs") ?? false,
+      .is_instance_pointer = arg.get_bool("is_instance_pointer") ?? false,
+      .default_value = @to_maybe(arg.get_string("default_value")),
+    });
+  }
+
+  return out;
+}
+
+fn Type to_type(Object* type) {
+  assert(type.is_map());
+  String declaration = type.get_string("declaration")!!;
+  TypeDescription* description = to_description(type.get("description")!!);
+  Maybe{TypeDetails*} type_details = EMPTY{TypeDetails*};
+
+  if (type.has_key("type_details")) {
+    Object* details = type.get("type_details")!!;
+    assert(details.get_string("flavour")!! == "function_pointer");
+
+    type_details.set(mem::tnew(TypeDetails, {
+      .flavour = "function_pointer",
+      .return_type = to_type(details.get("return_type")!!),
+      .arguments = to_arguments(details.get("arguments")!!),
+    }));
+  }
+
+  return {
+    .declaration = declaration,
+    .type_details = type_details,
+    .description = description,
+  };
+}
+
+fn List{TypeDef} to_typedefs(Object* typedefs) {
+  assert(typedefs.is_array());
+
+  List{TypeDef} out;
+  out.tinit();
+
+  foreach (entry : typedefs.array) {
+    out.push({
+      .name = entry.get_string("name")!!,
+      .type = to_type(entry.get("type")!!),
+    });
+  }
+
+  return out;
+}
+
+fn Api to_api(Object* binding_json) {
+  Api binding = {
+    .defines = to_defines(binding_json.get("defines")!!),
+    .enums = to_enums(binding_json.get("enums")!!),
+    .typedefs = to_typedefs(binding_json.get("typedefs")!!),
+    .structs = binding_json.get("structs")!!,
+    .functions = binding_json.get("functions")!!,
+  };
+  return binding;
+}
+
+fn void main() {
+  Object* api_json = get_file_json("bindings/imgui.json");
+
+  Api api = to_api(api_json);
+}
