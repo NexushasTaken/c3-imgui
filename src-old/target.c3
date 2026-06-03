@@ -43,7 +43,7 @@ fn void main(String[] args) {
     }
   }
 
-  if (env::WASM_NOLIBC) {
+  if (env::WASM) {
     if (env::ARCH_64_BIT) {
       io::printn("wasm-x64");
     } else {
