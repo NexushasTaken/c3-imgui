@@ -39,6 +39,7 @@
         "src/info/define.c3",
         "src/info/enums.c3",
         "src/info/type.c3",
+        "src/info/api.c3",
         "src/utils.c3",
       ],
     },
