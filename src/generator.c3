@@ -51,11 +51,36 @@ struct TypeDef {
   Type type;   // The defined type (as a generic type element)
 }
 
+struct StructField {
+  String name;          // The field name
+  bool is_array;        // Is this field declared as an array?
+  Maybe{String} array_bounds;  // The array bounds, if the field is an array
+  Maybe{int} width;            // The bit width of the field, if specified
+  bool is_anonymous;    // Is this field anonymous?
+  Type type;            // The type of the field (see "types" for more details)
+  Maybe{String} default_value; // The default value of the field, if specified
+}
+
+enum StructKind {
+  STRUCT,
+  UNION,
+}
+
+struct Struct {
+  String name;                          // The C name of the structure
+  String original_fully_qualified_name; // The original C++ name of the structure
+  StructKind kind;                      // _(previously "type")_ The type of the structure (either `struct` or `union`)
+  bool by_value;                        // Is this structure normally pass-by-value?
+  bool forward_declaration;             // Is this a forward-declaration of the structure?
+  bool is_anonymous;                    // Is this an anonymous struct?
+  List{StructField} fields;             // List of contained fields
+}
+
 struct Api {
   List{Define} defines;
   List{Enum} enums;
   List{TypeDef} typedefs;
-  Object* structs;
+  List{Struct} structs;
   Object* functions;
 }
 
@@ -191,6 +216,10 @@ macro @to_maybe_object(#value) {
   return @ok(#value) ? maybe::value{Object*}(#value!!) : EMPTY{Object*};
 }
 
+macro @to_maybe_int(#value) {
+  return @ok(#value) ? maybe::value{int}(#value!!) : EMPTY{int};
+}
+
 fn List{Define} to_defines(Object* defines) {
   assert(defines.is_array());
 
@@ -304,12 +333,70 @@ fn List{TypeDef} to_typedefs(Object* typedefs) {
   return out;
 }
 
+fn List{StructField} to_struct_fields(Object* fields) {
+  List{StructField} out;
+  out.tinit();
+  assert(fields.is_array());
+
+  foreach (field : fields.array) {
+    // TODO: handle Array fields?
+    out.push({
+      .name = field.get_string("name")!!,
+      .is_array = field.get_bool("is_array") ?? false,
+      .array_bounds = @to_maybe(field.get_string("array_bounds")),
+      .width = @to_maybe_int(field.get_int("width")),
+      .is_anonymous = field.get_bool("is_anonymous") ?? false,
+      .type = to_type(field.get("type")!!),
+      .default_value = @to_maybe(field.get_string("default_value")),
+    });
+  }
+
+  return out;
+}
+
+fn StructKind to_struct_kind(String kind) {
+  assert(kind == "struct" || kind == "union");
+
+  if (kind == "struct") {
+    return StructKind.STRUCT;
+  }
+  return StructKind.UNION;
+}
+
+fn List{Struct} to_structs(Object* structs) {
+  assert(structs.is_array());
+  List{Struct} out;
+  out.tinit();
+
+  foreach (entry : structs.array) {
+    Struct s = {
+      .name = entry.get_string("name")!!,
+      .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
+      .kind = to_struct_kind(entry.get_string("kind")!!),
+      .by_value = entry.get_bool("by_value") ?? false,
+      .forward_declaration = entry.get_bool("forward_declaration") ?? false,
+      .is_anonymous = entry.get_bool("is_anonymous") ?? false,
+    };
+
+    if (!s.forward_declaration) {
+      s.fields = to_struct_fields(entry.get("fields")!!);
+    } else {
+      List{StructField} empty;
+      empty.tinit();
+      s.fields = empty;
+    }
+    out.push(s);
+  }
+
+  return out;
+}
+
 fn Api to_api(Object* binding_json) {
   Api binding = {
     .defines = to_defines(binding_json.get("defines")!!),
     .enums = to_enums(binding_json.get("enums")!!),
     .typedefs = to_typedefs(binding_json.get("typedefs")!!),
-    .structs = binding_json.get("structs")!!,
+    .structs = to_structs(binding_json.get("structs")!!),
     .functions = binding_json.get("functions")!!,
   };
   return binding;
