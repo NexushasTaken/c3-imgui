@@ -53,34 +53,76 @@ fn String fix_name(String name) {
   return name;
 }
 
-fn void generate_defines(Api* api) {
+fn bool enum_name_exist(Api* api, String name) {
+  foreach (enum_entry : api.enums) {
+    if (enum_entry.name.starts_with(name)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+fn void generate_defines(OutStream out, Api* api) {
+  io::fprintfn(out, "module imgui;\n");
+
   foreach (entry : api.defines) {
     // Ignores
     if (entry.name.starts_with("IM_MSVC")) {
       continue;
     }
+    // unused in the generated bindings
+    // TODO: should these really be ignored?
+    if (entry.name == "ImTextureID_Invalid") {
+      continue;
+    }
+    if (entry.name == "ImFontAtlasRectId_Invalid") {
+      continue;
+    }
+
+    // TODO: either, use the api.defines or the imgui_imconfig.json
+    if (!entry.conditionals.check_condition(&&{})) {
+      continue;
+    }
+
+    // TODO: is there better way to do this? checking if the NAME actually exist, rather than manually excluding it.
+    if (try content = entry.content.get()) {
+      if (content == "IM_COUNTOF") {
+        continue;
+      }
+    }
 
     // Generation
-    io::printf("const %s = ", entry.name);
+    io::fprintf(out, "const %s = ", entry.name)!!;
     if (try content = entry.content.get()) {
-      io::printf("%s", content);
+      io::fprintf(out, "%s", content)!!;
     } else {
-      io::printf("true");
+      io::fprintf(out, "true")!!;
     }
-    io::printn(";");
+    io::fprintn(out, ";")!!;
+    io::fprintn(out)!!;
   }
 }
 
-fn String TypeDescription.to_string(&self) {
+fn String TypeDescription.to_string(&self, Api* api) {
   switch (self.kind) {
     case Kind.TYPE:
       return "<TYPE>";
     case Kind.FUNCTION:
       return "<FUNCTION>";
     case Kind.ARRAY:
-      return string::tformat("%s", self.array.inner_type.to_string());
+      DString string_buffer;
+      string_buffer.tinit();
+
+      String bounds = self.array.bounds.get() ?? "";
+      if (try prefix = enum_field_prefix(api, bounds).get()) {
+        String enum_name = prefix.strip_suffix("_");
+        String enum_field = utils::to_constant_case(&string_buffer, bounds.strip_prefix(prefix));
+        bounds = string::tformat("%s.%s", enum_name, enum_field);
+      }
+
+      return string::tformat("%s[%s]", self.array.inner_type.to_string(api), bounds);
     case Kind.POINTER:
-      return string::tformat("%s*", self.pointer.inner_type.to_string());
+      return string::tformat("%s*", self.pointer.inner_type.to_string(api));
     case Kind.BUILTIN:
       if (try type = builtin_types.get(self.builtin.builtin_type)) {
         return type;
@@ -98,7 +140,7 @@ fn String TypeDescription.to_string(&self) {
   }
 }
 
-fn String List{TypeArgument}.to_string(&self) {
+fn String List{TypeArgument}.to_string(&self, Api* api) {
   DString buffer;
   buffer.tinit();
 
@@ -106,16 +148,16 @@ fn String List{TypeArgument}.to_string(&self) {
     if (idx != 0) {
       buffer.append(", ");
     }
-    buffer.appendf("%s %s", arg.type.to_string(), fix_name(arg.name));
+    buffer.appendf("%s %s", arg.type.to_string(api), fix_name(arg.name));
   }
   return buffer.tcopy_str();
 }
 
-fn String Type.to_string(&self) {
+fn String Type.to_string(&self, Api* api) {
   if (try type_details = self.type_details.get()) {
-    return string::tformat("fn %s(%s)", type_details.return_type.to_string(), type_details.arguments.to_string());
+    return string::tformat("fn %s(%s)", type_details.return_type.to_string(api), type_details.arguments.to_string(api));
   }
-  return self.description.to_string();
+  return self.description.to_string(api);
 }
 
 fn Maybe{Type} List{TypeDef}.find_enum_type(&self, String enum_name) {
@@ -130,17 +172,47 @@ fn Maybe{Type} List{TypeDef}.find_enum_type(&self, String enum_name) {
   return EMPTY{Type};
 }
 
-fn void generate_enums(Api* api) {
+fn Maybe{String} enum_field_prefix(Api* api, String name) {
   foreach (entry : api.enums) {
-    io::printf("constdef %s", entry.name.strip_suffix("_"));
+    foreach (element : entry.elements) {
+      if (element.name == name) {
+        return maybe::value(entry.name);
+      }
+    }
+  }
+  return EMPTY{String};
+}
 
-    if (try storage_type = entry.storage_type.get()) {
-      io::printf(" : inline %s", storage_type.to_string());
-    } else if (try type = api.typedefs.find_enum_type(entry.name).get()) {
-      io::printf(" : inline %s", type.to_string());
+fn String fix_enum_name(String name, String field_prefix) {
+  DString string_buffer;
+  string_buffer.tinit();
+  // string_buffer.clear();
+
+  String field_name = name.trim().strip_prefix(field_prefix);
+  if (field_name.len > 0 && field_name[0].is_digit()) {
+    string_buffer.append_string("KEY_");
+  }
+  return utils::to_constant_case(&string_buffer, field_name, false);
+}
+
+fn void generate_enums(OutStream out, Api* api) {
+  io::fprintfn(out, "module imgui;\n");
+
+  foreach (entry : api.enums) {
+    String field_prefix = string::tformat("%s_", entry.name.strip_suffix("_"));
+
+    io::fprintf(out, "constdef %s", entry.name.strip_suffix("_"))!!;
+    if (field_prefix == "ImGuiDir_") {
+      assert(true);
     }
 
-    io::printfn(" {");
+    if (try storage_type = entry.storage_type.get()) {
+      io::fprintf(out, " : inline %s", storage_type.to_string(api))!!;
+    } else if (try type = api.typedefs.find_enum_type(entry.name).get()) {
+      io::fprintf(out, " : inline %s", type.to_string(api))!!;
+    }
+
+    io::fprintfn(out, " {")!!;
 
     HashSet{String} element_names;
     element_names.tinit();
@@ -153,90 +225,149 @@ fn void generate_enums(Api* api) {
       DString string_buffer;
       string_buffer.tinit();
 
-      io::printf("  %s = ", utils::to_constant_case(&string_buffer, element.name));
+      io::fprintf(out, "  %s = ", fix_enum_name(element.name, field_prefix))!!;
 
       if (try value_expression = element.value_expression.get()) {
         if (entry.is_flags_enum && value_expression.contains_char('|')) {
           // NAME = CONSTANT_A | CONSTANT_B
           foreach (idx, &name: value_expression.tsplit("|")) {
             if (idx != 0) {
-              io::print(" | ");
+              io::fprint(out, " | ")!!;
             }
-            io::printf("%s", utils::to_constant_case(&string_buffer, (*name).trim()));
+            io::fprintf(out, "%s", fix_enum_name(*name, field_prefix))!!;
           }
         } else if (element_names.contains(value_expression)) {
           // NAME = CONSTANT
-          io::printf("%s", utils::to_constant_case(&string_buffer, value_expression));
-        } else if (value_expression.contains_char('-')) {
+          io::fprintf(out, "%s", fix_enum_name(value_expression, field_prefix))!!;
+        } else if (try value_expression.trim().index_of_char_from('-', 1)) { // skip the first index if value_expression = "-1"
           // NAME = CONSTANT_END - CONSTANT_BEGIN
           foreach (idx, &name: value_expression.tsplit("-")) {
             if (idx != 0) {
-              io::print(" - ");
+              io::fprint(out, " - ")!!;
             }
-            io::printf("%s", utils::to_constant_case(&string_buffer, (*name).trim()));
+            io::fprintf(out, "%s", fix_enum_name(*name, field_prefix))!!;
           }
         } else {
           // NAME = EXPRESSION
-          io::printf("%s", value_expression);
+          io::fprintf(out, "%s", value_expression)!!;
         }
       } else {
         // NAME = VALUE
-        io::printf("%s", element.value);
+        io::fprintf(out, "%s", element.value)!!;
       }
-      io::print(",");
+      io::fprint(out, ",")!!;
 
-      io::printn();
+      io::fprintn(out)!!;
     }
 
-    io::printn("}");
-    io::printn();
+    io::fprintn(out, "}")!!;
+    io::fprintn(out)!!;
   }
 }
 
-fn void generate_typedefs(Api* api) {
+fn void generate_typedefs(OutStream out, Api* api) {
+  io::fprintfn(out, "module imgui;\n");
+
   foreach (entry : api.typedefs) {
     if (!entry.conditionals.check_condition(&api.defines)) {
       continue;
     }
 
-    io::printf("alias %s", entry.name);
-    io::printf(" = %s", entry.type.to_string());
-    io::printn(";");
-    io::printn();
+    if (enum_name_exist(api, entry.name)) {
+      continue;
+    }
+
+    io::fprintf(out, "alias %s", entry.name)!!;
+    io::fprintf(out, " = %s", entry.type.to_string(api))!!;
+    io::fprintn(out, ";")!!;
+    io::fprintn(out)!!;
   }
 }
 
-fn void generate_structs(Api* api) {
+fn void generate_struct(OutStream out, Api* api, Struct* entry, List{Struct*}* anonymous_structs, String indent = "") {
+  DString buffer;
+  buffer.tinit();
+
+  switch (entry.kind) {
+    case StructKind.STRUCT:
+      io::fprintfn(out, "%sstruct %s {", indent, entry.name)!!;
+    case StructKind.UNION:
+      io::fprintfn(out, "%sunion {", indent)!!;
+  }
+
+  foreach (field_entry : entry.fields) {
+    if (field_entry.is_anonymous) {
+      Struct* anonymous_struct = null;
+      foreach (anonymous_struct_entry : anonymous_structs.array_view()) {
+        if (field_entry.name == anonymous_struct_entry.name) {
+          anonymous_struct = anonymous_struct_entry;
+        }
+      }
+      assert(anonymous_struct != null);
+      generate_struct(out, api, anonymous_struct, anonymous_structs, string::tformat("%s  ", indent));
+    } else {
+      if (try type_details = field_entry.type.type_details.get()) {
+        io::fprintf(out, "%s  %s_%s %s", indent, entry.name, field_entry.name, utils::to_snake_case(&buffer, field_entry.name))!!;
+      } else {
+        io::fprintf(out, "%s  %s %s", indent, field_entry.type.to_string(api), utils::to_snake_case(&buffer, field_entry.name))!!;
+      }
+      io::fprintfn(out, ";")!!;
+    }
+  }
+  io::fprintfn(out, "%s}", indent)!!;
+}
+
+fn void generate_structs(OutStream out, Api* api) {
+  io::fprintfn(out, "module imgui;\n");
+
+  List{Struct*} anonymous_structs;
+  anonymous_structs.tinit();
+
+  foreach (&entry : api.structs) {
+    if (entry.is_anonymous) {
+      anonymous_structs.push(entry);
+    }
+  }
+
   foreach (entry : api.structs) {
     if (entry.is_anonymous) {
       continue;
     }
+
     assert(entry.kind == StructKind.STRUCT);
 
     if (entry.forward_declaration) {
       // TODO: should it really be void*?
-      io::printfn("alias %s = void*;", entry.name);
+      io::fprintfn(out, "alias %s = void*;", entry.name)!!;
     } else {
-      io::printfn("struct %s {", entry.name);
       foreach (field_entry : entry.fields) {
-        io::printf("  %s %s", field_entry.type.to_string(), field_entry.name);
-        // TODO: Maybe, find a way to extract this into to_string() or a something that makes a declaration?
-        if (field_entry.is_array) {
-          io::printf("[%s]", field_entry.array_bounds.get() ?? "");
+        if (try type_details = field_entry.type.type_details.get()) {
+          io::fprintfn(out, "alias %s_%s = %s;", entry.name, field_entry.name, field_entry.type.to_string(api))!!;
         }
-        io::printfn(";");
       }
-      io::printn("}");
+      generate_struct(out, api, &entry, &anonymous_structs);
     }
-    io::printn();
+    io::fprintn(out)!!;
   }
 }
 
 fn void generate(Api* api) {
-  // generate_defines(api);
-  // generate_enums(api);
-  // generate_typedefs(api);
-  generate_structs(api);
+  File file_defines = file::open("lib/defines.c3", "w")!!;
+  defer file_defines.close();
+
+  File file_enums = file::open("lib/enums.c3", "w")!!;
+  defer file_enums.close();
+
+  File file_typedefs = file::open("lib/typedefs.c3", "w")!!;
+  defer file_typedefs.close();
+
+  File file_structs = file::open("lib/structs.c3", "w")!!;
+  defer file_structs.close();
+
+  generate_defines(&file_defines, api);
+  generate_enums(&file_enums, api);
+  generate_typedefs(&file_typedefs, api);
+  generate_structs(&file_structs, api);
 }
 
 fn void main() {

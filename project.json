@@ -49,6 +49,11 @@
       "type": "executable",
       "sources": ["src/target.c3"],
     },
+    "imgui_syntax_check": {
+      "type": "executable",
+      "sources": ["test/imgui_syntax_check.c3"],
+      "dependencies": [ "imgui" ],
+    },
     "dummy": {
       "type": "executable",
       "sources": ["test/dummy.c3"],

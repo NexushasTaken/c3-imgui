@@ -4,9 +4,11 @@ import std::collections::object;
 import std::collections::maybe;
 import std::collections::list;
 
+import generator::info::generic_keys;
 import generator::utils;
 
 struct Define {
+  inline GenericKeys keys;
   String name;            // The name of the define
   Maybe{String} content;  // The textual content of the define
 }
@@ -19,6 +21,7 @@ fn List{Define} to_defines(Object* defines) {
 
   foreach (entry : defines.array) {
     out.push({
+      .keys = generic_keys::init(entry),
       .name = entry.get_string("name")!!,
       .content = utils::@to_maybe(entry.get_string("content")),
     });

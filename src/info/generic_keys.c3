@@ -128,10 +128,6 @@ fn GenericKeys init(Object* obj) {
 
 // TODO: This is too much hassle, why not directly generate the condition?
 fn bool List{Conditional}.check_condition(&self, List{Define}* typedefs) {
-  if (self.is_empty()) {
-    return true;
-  }
-
   foreach (condition : self) {
     bool variable_found = false;
 
@@ -152,18 +148,19 @@ fn bool List{Conditional}.check_condition(&self, List{Define}* typedefs) {
           unreachable("IFNOT");
       }
     }
+
     switch (condition.condition) {
       case IFDEF:
-        if (variable_found) {
-          return true;
+        if (!variable_found) {
+          return false;
         }
       case IFNDEF:
-        if (!variable_found) {
-          return true;
+        if (variable_found) {
+          return false;
         }
       default:
     }
   }
 
-  return false;
+  return true;
 }
