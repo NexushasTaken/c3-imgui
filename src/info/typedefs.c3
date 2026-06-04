@@ -1,0 +1,27 @@
+module generator::info::typedefs;
+
+import std::collections::object;
+import std::collections::list;
+
+import generator::info::type;
+
+struct TypeDef {
+  String name; // The name of the typedef
+  Type type;   // The defined type (as a generic type element)
+}
+
+fn List{TypeDef} to_typedefs(Object* typedefs) {
+  assert(typedefs.is_array());
+
+  List{TypeDef} out;
+  out.tinit();
+
+  foreach (entry : typedefs.array) {
+    out.push({
+      .name = entry.get_string("name")!!,
+      .type = type::to_type(entry.get("type")!!),
+    });
+  }
+
+  return out;
+}
