@@ -1,0 +1,34 @@
+module imgui;
+
+const IMGUI_VERSION = "1.92.8";
+
+const IMGUI_VERSION_NUM = 19280;
+
+const IMGUI_HAS_TABLE = true;
+
+const IMGUI_HAS_TEXTURES = true;
+
+const IMGUI_API = true;
+
+const IMGUI_IMPL_API = IMGUI_API;
+
+const IMGUI_PAYLOAD_TYPE_COLOR_3F = "_COL3F";
+
+const IMGUI_PAYLOAD_TYPE_COLOR_4F = "_COL4F";
+
+const IM_UNICODE_CODEPOINT_INVALID = 0xFFFD;
+
+const IM_UNICODE_CODEPOINT_MAX = 0xFFFF;
+
+const IM_COL32_R_SHIFT = 0;
+
+const IM_COL32_G_SHIFT = 8;
+
+const IM_COL32_B_SHIFT = 16;
+
+const IM_COL32_A_SHIFT = 24;
+
+const IM_COL32_A_MASK = 0xFF000000;
+
+const IM_DRAWLIST_TEX_LINES_WIDTH_MAX = 32;
+
