@@ -26,13 +26,13 @@
   //"target": "linux-x64",
   // Targets.
   "targets": {
-    "generator": {
+    "main": {
       // Executable or library.
       "type": "executable",
       // Additional libraries, sources
       // and overrides of global settings here.
       "sources": [
-        "src/generator.c3",
+        "src/main.c3",
         "src/info/function.c3",
         "src/info/typedefs.c3",
         "src/info/structs.c3",
