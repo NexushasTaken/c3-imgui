@@ -17,7 +17,7 @@ enum Kind {
 
 struct KindType {
   String name;
-  TypeDescription* inner_type; // TODO: This shoudn't be a pointer, but it's the easiest fix to recursive KindType declaration.
+  TypeDescription* inner_type;
 }
 
 struct KindFunction {

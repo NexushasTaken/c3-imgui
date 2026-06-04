@@ -33,6 +33,7 @@
       // and overrides of global settings here.
       "sources": [
         "src/main.c3",
+        "src/info/generic_keys.c3",
         "src/info/function.c3",
         "src/info/typedefs.c3",
         "src/info/structs.c3",
@@ -40,12 +41,21 @@
         "src/info/enums.c3",
         "src/info/type.c3",
         "src/info/api.c3",
+        "src/change_case_utils.c3",
         "src/utils.c3",
       ],
     },
     "target": {
       "type": "executable",
       "sources": ["src/target.c3"],
+    },
+    "dummy": {
+      "type": "executable",
+      "sources": ["test/dummy.c3"],
+    },
+    "subtype_inheritance": {
+      "type": "executable",
+      "sources": ["test/subtype_inheritance.c3"],
     },
   },
   // Global settings.

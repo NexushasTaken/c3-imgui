@@ -1,9 +1,11 @@
 module generator::info::enums;
 
+import std::io;
 import std::collections::object;
 import std::collections::maybe;
 import std::collections::list;
 
+import generator::info::type;
 import generator::utils;
 
 struct EnumElement {
@@ -16,7 +18,7 @@ struct EnumElement {
 struct Enum {
   String name;                          // The name of the enum
   String original_fully_qualified_name; // The name of the enum as it appeared in the original C++ API
-  Maybe{String} storage_type;           // The storage type of the enum (if specified)
+  Maybe{Type} storage_type;           // The storage type of the enum (if specified)
   bool is_flags_enum;                   // Is this enum a bitfield composed of multiple flags?
   List{EnumElement} elements;           // A list of elements
 }
@@ -46,13 +48,19 @@ fn List{Enum} to_enums(Object* enums) {
   out.tinit();
 
   foreach (entry : enums.array) {
-    out.push({
+    Enum element = {
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
-      .storage_type = utils::@to_maybe(entry.get_string("storage_type")),
+      .storage_type = EMPTY{Type},
       .is_flags_enum = entry.get_bool("is_flags_enum")!!,
       .elements = to_enum_elements(entry.get("elements")!!),
-    });
+    };
+
+    if (try storage_type = entry.get("storage_type")) {
+      element.storage_type = maybe::value(type::to_type(storage_type));
+    }
+
+    out.push(element);
   }
 
   return out;
