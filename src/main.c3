@@ -78,7 +78,7 @@ fn String TypeDescription.to_string(&self) {
     case Kind.FUNCTION:
       return "<FUNCTION>";
     case Kind.ARRAY:
-      return "<ARRAY>";
+      return string::tformat("%s", self.array.inner_type.to_string());
     case Kind.POINTER:
       return string::tformat("%s*", self.pointer.inner_type.to_string());
     case Kind.BUILTIN:
@@ -208,7 +208,27 @@ fn void generate_typedefs(Api* api) {
 
 fn void generate_structs(Api* api) {
   foreach (entry : api.structs) {
+    if (entry.is_anonymous) {
+      continue;
+    }
+    assert(entry.kind == StructKind.STRUCT);
 
+    if (entry.forward_declaration) {
+      // TODO: should it really be void*?
+      io::printfn("alias %s = void*;", entry.name);
+    } else {
+      io::printfn("struct %s {", entry.name);
+      foreach (field_entry : entry.fields) {
+        io::printf("  %s %s", field_entry.type.to_string(), field_entry.name);
+        // TODO: Maybe, find a way to extract this into to_string() or a something that makes a declaration?
+        if (field_entry.is_array) {
+          io::printf("[%s]", field_entry.array_bounds.get() ?? "");
+        }
+        io::printfn(";");
+      }
+      io::printn("}");
+    }
+    io::printn();
   }
 }
 
