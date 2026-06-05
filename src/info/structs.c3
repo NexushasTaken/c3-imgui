@@ -32,12 +32,12 @@ struct Struct {
   List{StructField} fields;             // List of contained fields
 }
 
-fn List{StructField} to_struct_fields(Object* fields_json) {
+fn List{StructField} to_struct_fields(Object* fields_data) {
   List{StructField} out;
   out.tinit();
-  assert(fields_json.is_array());
+  assert(fields_data.is_array());
 
-  foreach (field : fields_json.array) {
+  foreach (field : fields_data.array) {
     // TODO: handle Array fields?
     out.push({
       .name = field.get_string("name")!!,
@@ -62,12 +62,12 @@ fn StructKind to_struct_kind(String kind) {
   return StructKind.UNION;
 }
 
-fn List{Struct} to_structs(Object* structs_json) {
-  assert(structs_json.is_array());
+fn List{Struct} to_structs(Object* structs_data) {
+  assert(structs_data.is_array());
   List{Struct} out;
   out.tinit();
 
-  foreach (entry : structs_json.array) {
+  foreach (entry : structs_data.array) {
     Struct s = {
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,

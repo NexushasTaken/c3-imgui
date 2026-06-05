@@ -49,16 +49,16 @@ const GenericKeys GENERIC_KEYS_DEFAULT = {
   .conditionals = {},
 };
 
-fn List{Conditional} to_conditional(Object* conditionals_json) @private {
-  if (conditionals_json.is_null() || conditionals_json.is_empty()) {
+fn List{Conditional} to_conditional(Object* conditionals_data) @private {
+  if (conditionals_data.is_null() || conditionals_data.is_empty()) {
     return {};
   }
 
-  assert(conditionals_json.is_array());
+  assert(conditionals_data.is_array());
 
   List{Conditional} conditions;
 
-  foreach (entry : conditionals_json.array) {
+  foreach (entry : conditionals_data.array) {
     Conditional conditional = {
       .expression = entry.get_string("expression")!!,
     };
@@ -81,16 +81,16 @@ fn List{Conditional} to_conditional(Object* conditionals_json) @private {
   return conditions;
 }
 
-fn Comments to_comments(Object* comments_json) @private {
-  if (comments_json.is_null()) {
+fn Comments to_comments(Object* comments_data) @private {
+  if (comments_data.is_null()) {
     return COMMENT_DEFAULT;
   }
 
-  assert(comments_json.is_map());
+  assert(comments_data.is_map());
 
   Comments out = COMMENT_DEFAULT;
 
-  if (try preceding = comments_json.get("preceding")) {
+  if (try preceding = comments_data.get("preceding")) {
     assert(preceding.is_array());
     PrecedingComments list;
     list.tinit();
@@ -102,27 +102,27 @@ fn Comments to_comments(Object* comments_json) @private {
     out.preceding = list;
   }
 
-  out.attached = utils::@to_maybe(String, comments_json.get_string("attached"));
+  out.attached = utils::@to_maybe(String, comments_data.get_string("attached"));
 
   return out;
 }
 
-fn SourceLocation to_source_location(Object* source_location_json) @private {
-  assert(source_location_json.is_map());
+fn SourceLocation to_source_location(Object* source_location_data) @private {
+  assert(source_location_data.is_map());
 
   return {
-    .filename = source_location_json.get_string("filename")!!,
-    .line = utils::@to_maybe(int, source_location_json.get_int("line")),
+    .filename = source_location_data.get_string("filename")!!,
+    .line = utils::@to_maybe(int, source_location_data.get_int("line")),
   };
 }
 
-fn GenericKeys init(Object* obj_json) {
-  assert(obj_json.is_map());
+fn GenericKeys init(Object* obj_data) {
+  assert(obj_data.is_map());
   return {
-    .comments = to_comments(obj_json.get("comments") ?? object::new_null()),
-    .is_internal = obj_json.get_bool("is_internal")!!,
-    .conditionals = to_conditional(obj_json.get("conditionals") ?? object::new_null()),
-    .source_location = to_source_location(obj_json.get("source_location")!!),
+    .comments = to_comments(obj_data.get("comments") ?? object::new_null()),
+    .is_internal = obj_data.get_bool("is_internal")!!,
+    .conditionals = to_conditional(obj_data.get("conditionals") ?? object::new_null()),
+    .source_location = to_source_location(obj_data.get("source_location")!!),
   };
 }
 

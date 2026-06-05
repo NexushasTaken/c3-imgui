@@ -28,6 +28,8 @@ alias ImWchar32 = CUInt;
 
 alias ImWchar16 = CUShort;
 
+alias ImWchar = ImWchar32;
+
 alias ImWchar = ImWchar16;
 
 alias ImGuiSelectionUserData = ImS64;

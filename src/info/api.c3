@@ -19,13 +19,13 @@ struct Api {
   List{Function} functions;
 }
 
-fn Api to_api(Object* binding_json) {
+fn Api to_api(Object* binding_data) {
   Api binding = {
-    .defines = define::to_defines(binding_json.get("defines")!!),
-    .enums = enums::to_enums(binding_json.get("enums")!!),
-    .typedefs = typedefs::to_typedefs(binding_json.get("typedefs")!!),
-    .structs = structs::to_structs(binding_json.get("structs")!!),
-    .functions = function::to_functions(binding_json.get("functions")!!),
+    .defines = define::to_defines(binding_data.get("defines")!!),
+    .enums = enums::to_enums(binding_data.get("enums")!!),
+    .typedefs = typedefs::to_typedefs(binding_data.get("typedefs")!!),
+    .structs = structs::to_structs(binding_data.get("structs")!!),
+    .functions = function::to_functions(binding_data.get("functions")!!),
   };
   return binding;
 }

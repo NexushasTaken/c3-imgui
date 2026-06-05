@@ -79,12 +79,6 @@ fn void generate_defines(OutStream out, Api* api) {
       continue;
     }
 
-    // TODO: either, use the api.defines or the imgui_imconfig.json
-    if (!entry.conditionals.check_condition(&&{})) {
-      continue;
-    }
-
-    // TODO: is there better way to do this? checking if the NAME actually exist, rather than manually excluding it.
     if (try content = entry.content.get()) {
       if (content == "IM_COUNTOF") {
         continue;
@@ -269,10 +263,6 @@ fn void generate_typedefs(OutStream out, Api* api) {
   io::fprintfn(out, "module imgui;\n");
 
   foreach (entry : api.typedefs) {
-    if (!entry.conditionals.check_condition(&api.defines)) {
-      continue;
-    }
-
     if (enum_name_exist(api, entry.name)) {
       continue;
     }
@@ -370,9 +360,15 @@ fn void generate(Api* api) {
   generate_structs(&file_structs, api);
 }
 
-fn void main() {
-  Object* api_json = get_json_from_file("bindings/imgui.json");
+fn void filter_api(Api* imgui_data) {
+}
 
-  Api api = api::to_api(api_json);
-  generate(&api);
+fn void main() {
+  Object* imgui_data = get_json_from_file("bindings/imgui.json");
+  Object* imgui_imconfig_data = get_json_from_file("bindings/imgui_imconfig.json");
+
+  Api imgui_api = api::to_api(imgui_data);
+  Api imgui_imconfig_api = api::to_api(imgui_imconfig_data);
+  filter_api(&imgui_api);
+  generate(&imgui_api);
 }

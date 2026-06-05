@@ -13,13 +13,13 @@ struct Define {
   Maybe{String} content;  // The textual content of the define
 }
 
-fn List{Define} to_defines(Object* defines_json) {
-  assert(defines_json.is_array());
+fn List{Define} to_defines(Object* defines_data) {
+  assert(defines_data.is_array());
 
   List{Define} out;
   out.tinit();
 
-  foreach (entry : defines_json.array) {
+  foreach (entry : defines_data.array) {
     out.push({
       .keys = generic_keys::init(entry),
       .name = entry.get_string("name")!!,

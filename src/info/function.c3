@@ -31,17 +31,17 @@ struct Function {
   Maybe{String} original_class;                // The name of the class this method originally belonged to, if any
 }
 
-fn List{FunctionArgument} to_function_arguments(Object* arguments_json) {
+fn List{FunctionArgument} to_function_arguments(Object* arguments_data) {
   List{FunctionArgument} out;
   out.tinit();
 
-  if (arguments_json.is_empty()) {
+  if (arguments_data.is_empty()) {
     return out;
   }
 
-  assert(arguments_json.is_array());
+  assert(arguments_data.is_array());
 
-  foreach (entry : arguments_json.array) {
+  foreach (entry : arguments_data.array) {
     FunctionArgument arg = {
       .name = entry.get_string("name")!!,
       .is_array = entry.get_bool("is_array") ?? false,
@@ -60,12 +60,12 @@ fn List{FunctionArgument} to_function_arguments(Object* arguments_json) {
   return out;
 }
 
-fn List{Function} to_functions(Object* functions_json) {
-  assert(functions_json.is_array());
+fn List{Function} to_functions(Object* functions_data) {
+  assert(functions_data.is_array());
   List{Function} out;
   out.tinit();
 
-  foreach (func : functions_json.array) {
+  foreach (func : functions_data.array) {
     out.push({
       .name = func.get_string("name")!!,
       .original_fully_qualified_name = func.get_string("original_fully_qualified_name")!!,
