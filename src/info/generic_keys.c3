@@ -116,7 +116,7 @@ fn SourceLocation to_source_location(Object* source_location_data) @private {
   };
 }
 
-fn GenericKeys init(Object* obj_data) {
+fn GenericKeys to_generic_keys(Object* obj_data) {
   assert(obj_data.is_map());
   return {
     .comments = to_comments(obj_data.get("comments") ?? object::new_null()),

@@ -31,7 +31,7 @@ struct Function {
   Maybe{String} original_class;                // The name of the class this method originally belonged to, if any
 }
 
-fn List{FunctionArgument} to_function_arguments(Object* arguments_data) {
+fn List{FunctionArgument} to_function_arguments(Object* arguments_data) @private {
   List{FunctionArgument} out;
   out.tinit();
 

@@ -25,7 +25,7 @@ fn List{Define} to_defines(Object* defines_data) {
 
   foreach (entry : defines_data.array) {
     out.push({
-      .keys = generic_keys::init(entry),
+      .keys = generic_keys::to_generic_keys(entry),
       .name = entry.get_string("name")!!,
       .content = utils::@to_maybe(String, entry.get_string("content")),
     });

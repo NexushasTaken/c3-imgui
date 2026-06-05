@@ -24,7 +24,7 @@ fn List{TypeDef} to_typedefs(Object* typedefs_data) {
 
   foreach (entry : typedefs_data.array) {
     out.push({
-      .keys = generic_keys::init(entry),
+      .keys = generic_keys::to_generic_keys(entry),
       .name = entry.get_string("name")!!,
       .type = type::to_type(entry.get("type")!!),
     });

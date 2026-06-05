@@ -23,7 +23,7 @@ struct Enum {
   List{EnumElement} elements;           // A list of elements
 }
 
-fn List{EnumElement} to_enum_elements(Object* enum_elements_data) {
+fn List{EnumElement} to_enum_elements(Object* enum_elements_data) @private {
   assert(enum_elements_data.is_array());
 
   List{EnumElement} out;

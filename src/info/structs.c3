@@ -32,7 +32,7 @@ struct Struct {
   List{StructField} fields;             // List of contained fields
 }
 
-fn List{StructField} to_struct_fields(Object* fields_data) {
+fn List{StructField} to_struct_fields(Object* fields_data) @private {
   List{StructField} out;
   out.tinit();
   assert(fields_data.is_array());
@@ -53,7 +53,7 @@ fn List{StructField} to_struct_fields(Object* fields_data) {
   return out;
 }
 
-fn StructKind to_struct_kind(String kind) {
+fn StructKind to_struct_kind(String kind) @private {
   assert(kind == "struct" || kind == "union");
 
   if (kind == "struct") {

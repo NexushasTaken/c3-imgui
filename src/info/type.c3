@@ -78,7 +78,7 @@ struct TypeDetails {
   List{TypeArgument} arguments; // A list of function arguments (see "function arguments")
 }
 
-fn List{TypeArgument} to_arguments(Object* arguments_data) {
+fn List{TypeArgument} to_arguments(Object* arguments_data) @private {
   assert(arguments_data.is_array());
   List{TypeArgument} out;
   out.tinit();
@@ -123,7 +123,7 @@ fn Type to_type(Object* type_data) {
 }
 
 
-fn List{TypeDescription*} to_function_parameters(Object* parameters_data) {
+fn List{TypeDescription*} to_function_parameters(Object* parameters_data) @private {
   assert(parameters_data.is_array());
   List{TypeDescription*} params;
 
@@ -134,7 +134,7 @@ fn List{TypeDescription*} to_function_parameters(Object* parameters_data) {
   return params;
 }
 
-fn TypeDescription* to_description(Object* description_data) {
+fn TypeDescription* to_description(Object* description_data) @private {
   String kind = description_data.get_string("kind")!!;
 
   switch (kind) {
