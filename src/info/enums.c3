@@ -42,6 +42,10 @@ fn List{EnumElement} to_enum_elements(Object* enum_elements_data) {
 }
 
 fn List{Enum} to_enums(Object* enums_data) {
+  if (enums_data.is_empty()) {
+    return {};
+  }
+
   assert(enums_data.is_array());
 
   List{Enum} out;

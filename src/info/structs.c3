@@ -63,6 +63,10 @@ fn StructKind to_struct_kind(String kind) {
 }
 
 fn List{Struct} to_structs(Object* structs_data) {
+  if (structs_data.is_empty()) {
+    return {};
+  }
+
   assert(structs_data.is_array());
   List{Struct} out;
   out.tinit();

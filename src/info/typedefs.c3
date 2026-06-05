@@ -13,6 +13,10 @@ struct TypeDef {
 }
 
 fn List{TypeDef} to_typedefs(Object* typedefs_data) {
+  if (typedefs_data.is_empty()) {
+    return {};
+  }
+
   assert(typedefs_data.is_array());
 
   List{TypeDef} out;

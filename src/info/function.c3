@@ -61,6 +61,10 @@ fn List{FunctionArgument} to_function_arguments(Object* arguments_data) {
 }
 
 fn List{Function} to_functions(Object* functions_data) {
+  if (functions_data.is_empty()) {
+    return {};
+  }
+
   assert(functions_data.is_array());
   List{Function} out;
   out.tinit();

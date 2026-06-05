@@ -14,6 +14,10 @@ struct Define {
 }
 
 fn List{Define} to_defines(Object* defines_data) {
+  if (defines_data.is_empty()) {
+    return {};
+  }
+
   assert(defines_data.is_array());
 
   List{Define} out;
