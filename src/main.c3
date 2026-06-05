@@ -341,6 +341,72 @@ fn void generate_structs(OutStream out, Api* api) {
   }
 }
 
+fn String generate_function_arguments(Api* api, String function_name, List{FunctionArgument}* arguments) {
+  DString argument;
+  argument.tinit();
+
+  DString buffer;
+  buffer.tinit();
+
+  foreach (idx, entry : arguments) {
+    if (idx != 0) {
+      argument.append(", ");
+    }
+    if (try argument_type = entry.type.get()) {
+      if (try argument_type.type_details.get()) {
+        argument.appendf("%s_%s", utils::to_pascal_case(&buffer, function_name), entry.name)!!;
+      } else {
+        argument.append(argument_type.to_string(api));
+      }
+      argument.append(" ");
+    }
+    argument.appendf("%s", fix_name(entry.name));
+  }
+
+  return argument.tcopy_str();
+}
+
+fn void generate_functions(OutStream out, Api* api) {
+  io::fprintfn(out, "module imgui;\n");
+
+  foreach (entry : api.functions) {
+    String cname = entry.name;
+    String function_name = entry.name;
+
+    DString buffer;
+    buffer.tinit();
+
+    if (try original_class = entry.original_class.get()) {
+      function_name = function_name.strip_prefix(string::tformat("%s_", original_class)).tcopy(); // FIX: remove .tcopy()
+      function_name = utils::to_snake_case(&buffer, function_name);
+      if (entry.is_static) { // TODO: temporary?, think of a better way to generate static functions
+        function_name = string::tformat("%s_%s", utils::to_snake_case(&buffer, original_class), function_name);
+      } else {
+        function_name = string::tformat("%s.%s", original_class, function_name);
+      }
+    } else {
+      // ImGui::* function
+      function_name = function_name.strip_prefix("ImGui_");
+      function_name = utils::to_snake_case(&buffer, function_name).tcopy(); // FIX: remove .tcopy()
+    }
+
+    String type = entry.return_type.to_string(api);
+    String arguments = generate_function_arguments(api, function_name, &entry.arguments);
+
+    foreach (argument_entry : entry.arguments) {
+      if (try argument_type = argument_entry.type.get()) {
+        if (try argument_type.type_details.get()) {
+          io::fprintfn(out, "alias %s_%s = %s;", utils::to_pascal_case(&buffer, function_name), argument_entry.name, argument_type.to_string(api))!!;
+        }
+      }
+    }
+    io::fprintf(out, "fn %s %s(", type, function_name)!!;
+    io::fprintf(out, "%s) @cname(\"%s\");", arguments, cname)!!;
+
+    io::fprintn(out)!!;
+  }
+}
+
 fn void generate(Api* api) {
   File file_defines = file::open("lib/defines.c3", "w")!!;
   defer file_defines.close();
@@ -354,41 +420,74 @@ fn void generate(Api* api) {
   File file_structs = file::open("lib/structs.c3", "w")!!;
   defer file_structs.close();
 
+  File file_functions = file::open("lib/functions.c3i", "w")!!;
+  defer file_functions.close();
+
   generate_defines(&file_defines, api);
   generate_enums(&file_enums, api);
   generate_typedefs(&file_typedefs, api);
   generate_structs(&file_structs, api);
+  generate_functions(&file_functions, api);
 }
 
-macro bool filter_api_list(Api* imconfig_data, list, sz idx, entry) {
-  if (!entry.conditionals.evaluate(&imconfig_data.defines)) {
-    list.remove_at(idx);
+macro filter_api_list(Api* imconfig_data, list) {
+  list.retain_using_test(
+    fn (entry, imconfig_data) =>
+      entry.conditionals.evaluate(&((Api*)imconfig_data).defines),
+    imconfig_data
+  );
+}
+
+fn bool filter_defines(Define* entry) {
+  if (entry.name.starts_with("IM_MSVC")) {
     return true;
+  }
+  // unused in the generated bindings
+  // TODO: should these really be ignored?
+  if (entry.name == "ImTextureID_Invalid") {
+    return true;
+  }
+  if (entry.name == "ImFontAtlasRectId_Invalid") {
+    return true;
+  }
+
+  if (try content = entry.content.get()) {
+    if (content == "IM_COUNTOF") {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+fn bool filter_functions_vaargs(Function* entry, any _api) {
+  Api* api = (Api*)_api;
+  foreach (idx, argument_entry : entry.arguments) {
+    if (argument_entry.is_varargs) {
+      return true;
+    }
+    if (try type = argument_entry.type.get()) {
+      if (type.to_string(api) == "va_list") {
+        return true;
+      }
+    }
   }
   return false;
 }
 
 fn void filter_api(Api* imgui_data, Api* imconfig_data) {
-  foreach_r (idx, &entry_define : imgui_data.defines) {
-    filter_api_list(imconfig_data, imgui_data.defines, idx, entry_define);
-  }
-
-  foreach_r (enum_idx, &entry_enum : imgui_data.enums) {
-    filter_api_list(imconfig_data, imgui_data.enums, enum_idx, entry_enum);
-  }
-
-  foreach_r (idx, &entry_typedef : imgui_data.typedefs) {
-    filter_api_list(imconfig_data, imgui_data.typedefs, idx, entry_typedef);
-  }
-
+  imgui_data.defines.remove_if(&filter_defines);
+  filter_api_list(imconfig_data, &imgui_data.defines);
+  filter_api_list(imconfig_data, &imgui_data.enums);
+  filter_api_list(imconfig_data, &imgui_data.typedefs);
+  filter_api_list(imconfig_data, &imgui_data.structs);
   foreach_r (struct_idx, &entry_struct : imgui_data.structs) {
-    bool removed = filter_api_list(imconfig_data, imgui_data.structs, struct_idx, entry_struct);
-    if (!removed) {
-      foreach_r (field_idx, &entry_field : entry_struct.fields) {
-        filter_api_list(imconfig_data, entry_struct.fields, field_idx, entry_field);
-      }
+    foreach_r (field_idx, &entry_field : entry_struct.fields) {
+      filter_api_list(imconfig_data, &entry_struct.fields);
     }
   }
+  imgui_data.functions.remove_using_test(&filter_functions_vaargs, imgui_data);
+  filter_api_list(imconfig_data, &imgui_data.functions);
 }
 
 fn void main() {

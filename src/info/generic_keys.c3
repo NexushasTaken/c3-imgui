@@ -133,16 +133,24 @@ fn bool List{Conditional}.evaluate(&self, List{Define}* typedefs) {
 
     foreach (entry : typedefs) {
       String expr_left = condition.expression;
-      String expr_right = entry.name;
+      String constant = entry.name;
 
       switch (condition.condition) {
         case IFDEF:
           nextcase;
         case IFNDEF:
-          if (expr_left == expr_right) {
+          if (expr_left == constant) {
             variable_found = true;
+            break;
           }
         case IF:
+          // TODO: a bit of a hack to check the expression with exactly `defined(EXPRESSION)`.
+          // `IF` expressions is more complicated, its literary an `#if EXPRESSION`;
+          // Parsing the EXPRESSION would probably require to reimplement this .evaluate() function.
+          if (expr_left == string::tformat("defined(%s)", constant)) {
+            variable_found = true;
+            break;
+          }
           unreachable("IF");
         case IFNOT:
           unreachable("IFNOT");
@@ -158,6 +166,12 @@ fn bool List{Conditional}.evaluate(&self, List{Define}* typedefs) {
         if (variable_found) {
           return false;
         }
+      case IF:
+        if (!variable_found) {
+          return false;
+        }
+      case IFNOT:
+        unreachable("IFNOT");
       default:
     }
   }

@@ -48,5 +48,3 @@ alias ImFontAtlasRectId = CInt;
 
 alias ImFontAtlasCustomRect = ImFontAtlasRect;
 
-alias ImFontAtlasCustomRect = ImFontAtlasRect;
-

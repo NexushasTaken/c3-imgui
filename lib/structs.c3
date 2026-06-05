@@ -673,7 +673,6 @@ struct ImFontAtlas {
   CInt ref_count;
   ImGuiContext* owner_context;
   ImFontAtlasRect temp_rect;
-  ImFontAtlasRect temp_rect;
 }
 
 struct ImFontBaked {

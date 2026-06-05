@@ -159,6 +159,7 @@ fn String change_case(DString* buffer, String str, String delimiter, FormatWord 
   return buffer.str_view();
 }
 
+// FIX: buffer needs to be removed, as it introduce bugs.
 macro String to_constant_case(DString* buffer, String str, bool clear = true) =>     change_case(buffer, str, "_", &fmt_uppercase, clear);
 macro String to_camel_case(DString* buffer, String str, bool clear = true) => change_case(buffer, str, "", &fmt_camelized, clear);
 macro String to_pascal_case(DString* buffer, String str, bool clear = true) => change_case(buffer, str, "", &fmt_capitalized, clear);
