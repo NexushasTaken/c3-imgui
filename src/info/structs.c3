@@ -4,10 +4,12 @@ import std::collections::object;
 import std::collections::maybe;
 import std::collections::list;
 
+import generator::info::generic_keys;
 import generator::info::type;
 import generator::utils;
 
 struct StructField {
+  inline GenericKeys keys;
   String name;          // The field name
   bool is_array;        // Is this field declared as an array?
   Maybe{String} array_bounds;  // The array bounds, if the field is an array
@@ -23,6 +25,7 @@ enum StructKind {
 }
 
 struct Struct {
+  inline GenericKeys keys;
   String name;                          // The C name of the structure
   String original_fully_qualified_name; // The original C++ name of the structure
   StructKind kind;                      // _(previously "type")_ The type of the structure (either `struct` or `union`)
@@ -37,16 +40,17 @@ fn List{StructField} to_struct_fields(Object* fields_data) @private {
   out.tinit();
   assert(fields_data.is_array());
 
-  foreach (field : fields_data.array) {
+  foreach (entry : fields_data.array) {
     // TODO: handle Array fields?
     out.push({
-      .name = field.get_string("name")!!,
-      .is_array = field.get_bool("is_array") ?? false,
-      .array_bounds = utils::@to_maybe(String, field.get_string("array_bounds")),
-      .width = utils::@to_maybe(int, field.get_int("width")),
-      .is_anonymous = field.get_bool("is_anonymous") ?? false,
-      .type = type::to_type(field.get("type")!!),
-      .default_value = utils::@to_maybe(String, field.get_string("default_value")),
+      .keys = generic_keys::to_generic_keys(entry),
+      .name = entry.get_string("name")!!,
+      .is_array = entry.get_bool("is_array") ?? false,
+      .array_bounds = utils::@to_maybe(String, entry.get_string("array_bounds")),
+      .width = utils::@to_maybe(int, entry.get_int("width")),
+      .is_anonymous = entry.get_bool("is_anonymous") ?? false,
+      .type = type::to_type(entry.get("type")!!),
+      .default_value = utils::@to_maybe(String, entry.get_string("default_value")),
     });
   }
 
@@ -73,6 +77,7 @@ fn List{Struct} to_structs(Object* structs_data) {
 
   foreach (entry : structs_data.array) {
     Struct s = {
+      .keys = generic_keys::to_generic_keys(entry),
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
       .kind = to_struct_kind(entry.get_string("kind")!!),

@@ -28,8 +28,6 @@ alias ImWchar32 = CUInt;
 
 alias ImWchar16 = CUShort;
 
-alias ImWchar = ImWchar32;
-
 alias ImWchar = ImWchar16;
 
 alias ImGuiSelectionUserData = ImS64;
@@ -47,6 +45,8 @@ alias ImTextureID = ImU64;
 alias ImDrawCallback = fn void(ImDrawList* parent_list, ImDrawCmd* cmd);
 
 alias ImFontAtlasRectId = CInt;
+
+alias ImFontAtlasCustomRect = ImFontAtlasRect;
 
 alias ImFontAtlasCustomRect = ImFontAtlasRect;
 

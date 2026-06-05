@@ -360,15 +360,43 @@ fn void generate(Api* api) {
   generate_structs(&file_structs, api);
 }
 
-fn void filter_api(Api* imgui_data) {
+macro bool filter_api_list(Api* imconfig_data, list, sz idx, entry) {
+  if (!entry.conditionals.evaluate(&imconfig_data.defines)) {
+    list.remove_at(idx);
+    return true;
+  }
+  return false;
+}
+
+fn void filter_api(Api* imgui_data, Api* imconfig_data) {
+  foreach_r (idx, &entry_define : imgui_data.defines) {
+    filter_api_list(imconfig_data, imgui_data.defines, idx, entry_define);
+  }
+
+  foreach_r (enum_idx, &entry_enum : imgui_data.enums) {
+    filter_api_list(imconfig_data, imgui_data.enums, enum_idx, entry_enum);
+  }
+
+  foreach_r (idx, &entry_typedef : imgui_data.typedefs) {
+    filter_api_list(imconfig_data, imgui_data.typedefs, idx, entry_typedef);
+  }
+
+  foreach_r (struct_idx, &entry_struct : imgui_data.structs) {
+    bool removed = filter_api_list(imconfig_data, imgui_data.structs, struct_idx, entry_struct);
+    if (!removed) {
+      foreach_r (field_idx, &entry_field : entry_struct.fields) {
+        filter_api_list(imconfig_data, entry_struct.fields, field_idx, entry_field);
+      }
+    }
+  }
 }
 
 fn void main() {
   Object* imgui_data = get_json_from_file("bindings/imgui.json");
-  Object* imgui_imconfig_data = get_json_from_file("bindings/imgui_imconfig.json");
+  Object* imconfig_data = get_json_from_file("bindings/imgui_imconfig.json");
 
   Api imgui_api = api::to_api(imgui_data);
-  Api imgui_imconfig_api = api::to_api(imgui_imconfig_data);
-  filter_api(&imgui_api);
+  Api imconfig_api = api::to_api(imconfig_data);
+  filter_api(&imgui_api, &imconfig_api);
   generate(&imgui_api);
 }

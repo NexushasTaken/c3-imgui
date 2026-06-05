@@ -5,10 +5,12 @@ import std::collections::object;
 import std::collections::maybe;
 import std::collections::list;
 
+import generator::info::generic_keys;
 import generator::info::type;
 import generator::utils;
 
 struct EnumElement {
+  inline GenericKeys keys;
   String name;                    // The name of the element
   Maybe{String} value_expression; // The value of the element as it originally appeared in the source
   int value;                      // The calculated value of the element as an integer
@@ -16,6 +18,7 @@ struct EnumElement {
 }
 
 struct Enum {
+  inline GenericKeys keys;
   String name;                          // The name of the enum
   String original_fully_qualified_name; // The name of the enum as it appeared in the original C++ API
   Maybe{Type} storage_type;           // The storage type of the enum (if specified)
@@ -31,6 +34,7 @@ fn List{EnumElement} to_enum_elements(Object* enum_elements_data) @private {
 
   foreach (entry : enum_elements_data.array) {
     out.push({
+      .keys = generic_keys::to_generic_keys(entry),
       .name = entry.get_string("name")!!,
       .value_expression = utils::@to_maybe(String, entry.get_string("value_expression")),
       .value = entry.get_int("value")!!,
@@ -53,6 +57,7 @@ fn List{Enum} to_enums(Object* enums_data) {
 
   foreach (entry : enums_data.array) {
     Enum element = {
+      .keys = generic_keys::to_generic_keys(entry),
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
       .storage_type = EMPTY{Type},

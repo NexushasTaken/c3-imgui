@@ -647,7 +647,6 @@ struct ImFontAtlas {
   CInt tex_max_width;
   CInt tex_max_height;
   void* user_data;
-  ImTextureRef tex_ref;
   union {
     ImTextureRef tex_ref;
     ImTextureRef tex_id;
@@ -673,6 +672,7 @@ struct ImFontAtlas {
   CUInt font_loader_flags;
   CInt ref_count;
   ImGuiContext* owner_context;
+  ImFontAtlasRect temp_rect;
   ImFontAtlasRect temp_rect;
 }
 

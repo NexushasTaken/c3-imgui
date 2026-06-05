@@ -4,6 +4,7 @@ import std::collections::object;
 import std::collections::maybe;
 import std::collections::list;
 
+import generator::info::generic_keys;
 import generator::info::type;
 import generator::utils;
 
@@ -18,6 +19,7 @@ struct FunctionArgument {
 }
 
 struct Function {
+  inline GenericKeys keys;
   String name;                          // The C name of the function
   String original_fully_qualified_name; // The original C++ name of the function
   Type return_type;                     // The return type of the function (as a type)
@@ -69,19 +71,20 @@ fn List{Function} to_functions(Object* functions_data) {
   List{Function} out;
   out.tinit();
 
-  foreach (func : functions_data.array) {
+  foreach (entry : functions_data.array) {
     out.push({
-      .name = func.get_string("name")!!,
-      .original_fully_qualified_name = func.get_string("original_fully_qualified_name")!!,
-      .return_type = type::to_type(func.get("return_type")!!),
-      .arguments = to_function_arguments(func.get("arguments")!!),
-      .is_default_argument_helper = func.get_bool("is_default_argument_helper") ?? false,
-      .is_manual_helper = func.get_bool("is_manual_helper") ?? false,
-      .is_imstr_helper = func.get_bool("is_imstr_helper") ?? false,
-      .has_imstr_helper = func.get_bool("has_imstr_helper") ?? false,
-      .is_unformatted_helper = func.get_bool("is_unformatted_helper") ?? false,
-      .is_static = func.get_bool("is_static") ?? false,
-      .original_class = utils::@to_maybe(String, func.get_string("original_class")),
+      .keys = generic_keys::to_generic_keys(entry),
+      .name = entry.get_string("name")!!,
+      .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
+      .return_type = type::to_type(entry.get("return_type")!!),
+      .arguments = to_function_arguments(entry.get("arguments")!!),
+      .is_default_argument_helper = entry.get_bool("is_default_argument_helper") ?? false,
+      .is_manual_helper = entry.get_bool("is_manual_helper") ?? false,
+      .is_imstr_helper = entry.get_bool("is_imstr_helper") ?? false,
+      .has_imstr_helper = entry.get_bool("has_imstr_helper") ?? false,
+      .is_unformatted_helper = entry.get_bool("is_unformatted_helper") ?? false,
+      .is_static = entry.get_bool("is_static") ?? false,
+      .original_class = utils::@to_maybe(String, entry.get_string("original_class")),
     });
   }
   return out;

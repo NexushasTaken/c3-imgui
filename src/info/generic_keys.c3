@@ -127,7 +127,7 @@ fn GenericKeys to_generic_keys(Object* obj_data) {
 }
 
 // TODO: This is too much hassle, why not directly generate the condition?
-fn bool List{Conditional}.check_condition(&self, List{Define}* typedefs) {
+fn bool List{Conditional}.evaluate(&self, List{Define}* typedefs) {
   foreach (condition : self) {
     bool variable_found = false;
 
