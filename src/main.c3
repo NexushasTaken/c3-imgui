@@ -11,7 +11,7 @@ import std::io;
 import generator::info::api;
 import generator::utils;
 
-fn Object* get_file_json(String file_path) {
+fn Object* get_json_from_file(String file_path) {
   io::File handle = file::open(file_path, "r")!!;
   defer (void)handle.close();
 
@@ -371,7 +371,7 @@ fn void generate(Api* api) {
 }
 
 fn void main() {
-  Object* api_json = get_file_json("bindings/imgui.json");
+  Object* api_json = get_json_from_file("bindings/imgui.json");
 
   Api api = api::to_api(api_json);
   generate(&api);

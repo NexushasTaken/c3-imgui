@@ -78,34 +78,34 @@ struct TypeDetails {
   List{TypeArgument} arguments; // A list of function arguments (see "function arguments")
 }
 
-fn List{TypeArgument} to_arguments(Object* arguments) {
-  assert(arguments.is_array());
+fn List{TypeArgument} to_arguments(Object* arguments_json) {
+  assert(arguments_json.is_array());
   List{TypeArgument} out;
   out.tinit();
 
-  foreach (arg : arguments.array) {
+  foreach (arg : arguments_json.array) {
     out.push({
       .name = arg.get_string("name")!!,
       .type = type::to_type(arg.get("type")!!),
       .is_array = arg.get_bool("is_array") ?? false,
-      .array_bounds = utils::@to_maybe(arg.get_string("array_bounds")),
+      .array_bounds = utils::@to_maybe(String, arg.get_string("array_bounds")),
       .is_varargs = arg.get_bool("is_varargs") ?? false,
       .is_instance_pointer = arg.get_bool("is_instance_pointer") ?? false,
-      .default_value = utils::@to_maybe(arg.get_string("default_value")),
+      .default_value = utils::@to_maybe(String, arg.get_string("default_value")),
     });
   }
 
   return out;
 }
 
-fn Type to_type(Object* type) {
-  assert(type.is_map());
-  String declaration = type.get_string("declaration")!!;
-  TypeDescription* description = type::to_description(type.get("description")!!);
+fn Type to_type(Object* type_json) {
+  assert(type_json.is_map());
+  String declaration = type_json.get_string("declaration")!!;
+  TypeDescription* description = type::to_description(type_json.get("description")!!);
   Maybe{TypeDetails*} type_details = EMPTY{TypeDetails*};
 
-  if (type.has_key("type_details")) {
-    Object* details = type.get("type_details")!!;
+  if (type_json.has_key("type_details")) {
+    Object* details = type_json.get("type_details")!!;
     assert(details.get_string("flavour")!! == "function_pointer");
 
     type_details.set(mem::tnew(TypeDetails, {
@@ -123,66 +123,66 @@ fn Type to_type(Object* type) {
 }
 
 
-fn List{TypeDescription*} to_function_parameters(Object* parameters) {
-  assert(parameters.is_array());
+fn List{TypeDescription*} to_function_parameters(Object* parameters_json) {
+  assert(parameters_json.is_array());
   List{TypeDescription*} params;
 
-  foreach (param : parameters.array) {
+  foreach (param : parameters_json.array) {
     params.push(type::to_description(param));
   }
 
   return params;
 }
 
-fn TypeDescription* to_description(Object* description) {
-  String kind = description.get_string("kind")!!;
+fn TypeDescription* to_description(Object* description_json) {
+  String kind = description_json.get_string("kind")!!;
 
   switch (kind) {
     case "Type":
       return mem::tnew(TypeDescription, {
         .kind = TYPE,
         .type = {
-          .name = description.get_string("name")!!,
-          .inner_type = to_description(description.get("inner_type")!!),
+          .name = description_json.get_string("name")!!,
+          .inner_type = to_description(description_json.get("inner_type")!!),
         },
       });
     case "Function":
       return mem::tnew(TypeDescription, {
         .kind = FUNCTION,
         .function = {
-          .return_type = to_description(description.get("return_type")!!),
-          .parameters = to_function_parameters(description.get("parameters")!!),
+          .return_type = to_description(description_json.get("return_type")!!),
+          .parameters = to_function_parameters(description_json.get("parameters")!!),
         },
       });
     case "Array":
       return mem::tnew(TypeDescription, {
         .kind = ARRAY,
         .array = {
-          .bounds = utils::@to_maybe(description.get_string("bounds")),
-          .inner_type = to_description(description.get("inner_type")!!),
+          .bounds = utils::@to_maybe(String, description_json.get_string("bounds")),
+          .inner_type = to_description(description_json.get("inner_type")!!),
         },
       });
     case "Pointer":
       return mem::tnew(TypeDescription, {
         .kind = POINTER,
         .pointer = {
-          .is_nullable = description.get_bool("is_nullable") ?? false,
-          .is_reference = description.get_bool("is_reference") ?? false,
-          .inner_type = to_description(description.get("inner_type")!!),
+          .is_nullable = description_json.get_bool("is_nullable") ?? false,
+          .is_reference = description_json.get_bool("is_reference") ?? false,
+          .inner_type = to_description(description_json.get("inner_type")!!),
         },
       });
     case "Builtin":
       return mem::tnew(TypeDescription, {
         .kind = BUILTIN,
         .builtin = {
-          .builtin_type = description.get_string("builtin_type")!!
+          .builtin_type = description_json.get_string("builtin_type")!!
         }
       });
     case "User":
       return mem::tnew(TypeDescription, {
         .kind = USER,
         .user = {
-          .name = description.get_string("name")!!
+          .name = description_json.get_string("name")!!
         }
       });
     default:

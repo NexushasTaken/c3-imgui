@@ -31,25 +31,25 @@ struct Function {
   Maybe{String} original_class;                // The name of the class this method originally belonged to, if any
 }
 
-fn List{FunctionArgument} to_function_arguments(Object* arguments) {
+fn List{FunctionArgument} to_function_arguments(Object* arguments_json) {
   List{FunctionArgument} out;
   out.tinit();
 
-  if (arguments.is_empty()) {
+  if (arguments_json.is_empty()) {
     return out;
   }
 
-  assert(arguments.is_array());
+  assert(arguments_json.is_array());
 
-  foreach (entry : arguments.array) {
+  foreach (entry : arguments_json.array) {
     FunctionArgument arg = {
       .name = entry.get_string("name")!!,
       .is_array = entry.get_bool("is_array") ?? false,
       .type = EMPTY{Type},
-      .array_bounds = utils::@to_maybe(entry.get_string("array_bounds")),
+      .array_bounds = utils::@to_maybe(String, entry.get_string("array_bounds")),
       .is_varargs = entry.get_bool("is_varargs") ?? false,
       .is_instance_pointer = entry.get_bool("is_instance_pointer") ?? false,
-      .default_value = utils::@to_maybe(entry.get_string("array_bounds")),
+      .default_value = utils::@to_maybe(String, entry.get_string("array_bounds")),
     };
 
     if (!arg.is_varargs) {
@@ -60,12 +60,12 @@ fn List{FunctionArgument} to_function_arguments(Object* arguments) {
   return out;
 }
 
-fn List{Function} to_functions(Object* functions) {
-  assert(functions.is_array());
+fn List{Function} to_functions(Object* functions_json) {
+  assert(functions_json.is_array());
   List{Function} out;
   out.tinit();
 
-  foreach (func : functions.array) {
+  foreach (func : functions_json.array) {
     out.push({
       .name = func.get_string("name")!!,
       .original_fully_qualified_name = func.get_string("original_fully_qualified_name")!!,
@@ -77,7 +77,7 @@ fn List{Function} to_functions(Object* functions) {
       .has_imstr_helper = func.get_bool("has_imstr_helper") ?? false,
       .is_unformatted_helper = func.get_bool("is_unformatted_helper") ?? false,
       .is_static = func.get_bool("is_static") ?? false,
-      .original_class = utils::@to_maybe(func.get_string("original_class")),
+      .original_class = utils::@to_maybe(String, func.get_string("original_class")),
     });
   }
   return out;

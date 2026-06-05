@@ -13,17 +13,17 @@ struct Define {
   Maybe{String} content;  // The textual content of the define
 }
 
-fn List{Define} to_defines(Object* defines) {
-  assert(defines.is_array());
+fn List{Define} to_defines(Object* defines_json) {
+  assert(defines_json.is_array());
 
   List{Define} out;
   out.tinit();
 
-  foreach (entry : defines.array) {
+  foreach (entry : defines_json.array) {
     out.push({
       .keys = generic_keys::init(entry),
       .name = entry.get_string("name")!!,
-      .content = utils::@to_maybe(entry.get_string("content")),
+      .content = utils::@to_maybe(String, entry.get_string("content")),
     });
   }
 

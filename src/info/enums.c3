@@ -23,16 +23,16 @@ struct Enum {
   List{EnumElement} elements;           // A list of elements
 }
 
-fn List{EnumElement} to_enum_elements(Object* enum_elements) {
-  assert(enum_elements.is_array());
+fn List{EnumElement} to_enum_elements(Object* enum_elements_json) {
+  assert(enum_elements_json.is_array());
 
   List{EnumElement} out;
   out.tinit();
 
-  foreach (entry : enum_elements.array) {
+  foreach (entry : enum_elements_json.array) {
     out.push({
       .name = entry.get_string("name")!!,
-      .value_expression = utils::@to_maybe(entry.get_string("value_expression")),
+      .value_expression = utils::@to_maybe(String, entry.get_string("value_expression")),
       .value = entry.get_int("value")!!,
       .is_count = entry.get_bool("is_count")!!,
     });
@@ -41,13 +41,13 @@ fn List{EnumElement} to_enum_elements(Object* enum_elements) {
   return out;
 }
 
-fn List{Enum} to_enums(Object* enums) {
-  assert(enums.is_array());
+fn List{Enum} to_enums(Object* enums_json) {
+  assert(enums_json.is_array());
 
   List{Enum} out;
   out.tinit();
 
-  foreach (entry : enums.array) {
+  foreach (entry : enums_json.array) {
     Enum element = {
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,

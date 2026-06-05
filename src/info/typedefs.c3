@@ -12,13 +12,13 @@ struct TypeDef {
   Type type;   // The defined type (as a generic type element)
 }
 
-fn List{TypeDef} to_typedefs(Object* typedefs) {
-  assert(typedefs.is_array());
+fn List{TypeDef} to_typedefs(Object* typedefs_json) {
+  assert(typedefs_json.is_array());
 
   List{TypeDef} out;
   out.tinit();
 
-  foreach (entry : typedefs.array) {
+  foreach (entry : typedefs_json.array) {
     out.push({
       .keys = generic_keys::init(entry),
       .name = entry.get_string("name")!!,

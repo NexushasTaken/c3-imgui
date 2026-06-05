@@ -32,21 +32,21 @@ struct Struct {
   List{StructField} fields;             // List of contained fields
 }
 
-fn List{StructField} to_struct_fields(Object* fields) {
+fn List{StructField} to_struct_fields(Object* fields_json) {
   List{StructField} out;
   out.tinit();
-  assert(fields.is_array());
+  assert(fields_json.is_array());
 
-  foreach (field : fields.array) {
+  foreach (field : fields_json.array) {
     // TODO: handle Array fields?
     out.push({
       .name = field.get_string("name")!!,
       .is_array = field.get_bool("is_array") ?? false,
-      .array_bounds = utils::@to_maybe(field.get_string("array_bounds")),
-      .width = utils::@to_maybe_int(field.get_int("width")),
+      .array_bounds = utils::@to_maybe(String, field.get_string("array_bounds")),
+      .width = utils::@to_maybe(int, field.get_int("width")),
       .is_anonymous = field.get_bool("is_anonymous") ?? false,
       .type = type::to_type(field.get("type")!!),
-      .default_value = utils::@to_maybe(field.get_string("default_value")),
+      .default_value = utils::@to_maybe(String, field.get_string("default_value")),
     });
   }
 
@@ -62,12 +62,12 @@ fn StructKind to_struct_kind(String kind) {
   return StructKind.UNION;
 }
 
-fn List{Struct} to_structs(Object* structs) {
-  assert(structs.is_array());
+fn List{Struct} to_structs(Object* structs_json) {
+  assert(structs_json.is_array());
   List{Struct} out;
   out.tinit();
 
-  foreach (entry : structs.array) {
+  foreach (entry : structs_json.array) {
     Struct s = {
       .name = entry.get_string("name")!!,
       .original_fully_qualified_name = entry.get_string("original_fully_qualified_name")!!,
