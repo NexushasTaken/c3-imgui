@@ -37,7 +37,7 @@ fn bool filter_functions_vaargs(Function* entry, any _api) {
       return true;
     }
     if (try type = argument_entry.type.get()) {
-      if (type.to_string(api) == "va_list") {
+      if (type_to_string(&type, api) == "va_list") {
         return true;
       }
     }

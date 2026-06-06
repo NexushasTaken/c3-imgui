@@ -6,7 +6,7 @@ import std::collections::set;
 
 import generator::generation::gen_utils;
 
-fn String TypeDescription.to_string(&self, Api* api) {
+fn String type_description_to_string(TypeDescription* self, Api* api) {
   switch (self.kind) {
     case Kind.TYPE:
       return "<TYPE>";
@@ -20,9 +20,9 @@ fn String TypeDescription.to_string(&self, Api* api) {
         bounds = string::tformat("%s.%s", enum_name, enum_field);
       }
 
-      return string::tformat("%s[%s]", self.array.inner_type.to_string(api), bounds);
+      return string::tformat("%s[%s]", type_description_to_string(self.array.inner_type, api), bounds);
     case Kind.POINTER:
-      return string::tformat("%s*", self.pointer.inner_type.to_string(api));
+      return string::tformat("%s*", type_description_to_string(self.pointer.inner_type, api));
     case Kind.BUILTIN:
       if (try type = gen_utils::fix_builtin_type(self.builtin.builtin_type)) {
         return type;
@@ -40,7 +40,7 @@ fn String TypeDescription.to_string(&self, Api* api) {
   }
 }
 
-fn String List{TypeArgument}.to_string(&self, Api* api) {
+fn String type_arguments_to_string(List{TypeArgument}* self, Api* api) {
   DString buffer;
   buffer.tinit();
 
@@ -48,16 +48,16 @@ fn String List{TypeArgument}.to_string(&self, Api* api) {
     if (idx != 0) {
       buffer.append(", ");
     }
-    buffer.appendf("%s %s", arg.type.to_string(api), gen_utils::fix_name(arg.name));
+    buffer.appendf("%s %s", type_to_string(&arg.type, api), gen_utils::fix_name(arg.name));
   }
   return buffer.tcopy_str();
 }
 
-fn String Type.to_string(&self, Api* api) {
+fn String type_to_string(Type* self, Api* api) {
   if (try type_details = self.type_details.get()) {
-    return string::tformat("fn %s(%s)", type_details.return_type.to_string(api), type_details.arguments.to_string(api));
+    return string::tformat("fn %s(%s)", type_to_string(&type_details.return_type, api), type_arguments_to_string(&type_details.arguments, api));
   }
-  return self.description.to_string(api);
+  return type_description_to_string(self.description, api);
 }
 
 //-----------------------------------------------------------------------------
@@ -76,7 +76,7 @@ fn String generate_function_arguments(Api* api, String function_name, List{Funct
       if (try argument_type.type_details.get()) {
         argument.appendf("%s_%s", utils::to_pascal_case(function_name), entry.name)!!;
       } else {
-        argument.append(argument_type.to_string(api));
+        argument.append(type_to_string(&argument_type, api));
       }
       argument.append(" ");
     }
@@ -139,9 +139,9 @@ fn void generate_enums(CodeWriter* c, Api* api) {
     }
 
     if (try storage_type = entry.storage_type.get()) {
-      c.printf(" : inline %s", storage_type.to_string(api))!!;
+      c.printf(" : inline %s", type_to_string(&storage_type, api))!!;
     } else if (try type = api.typedefs.find_enum_type(entry.name).get()) {
-      c.printf(" : inline %s", type.to_string(api))!!;
+      c.printf(" : inline %s", type_to_string(&type, api))!!;
     }
 
     c.@print_body() {
@@ -205,7 +205,7 @@ fn void generate_typedefs(CodeWriter* c, Api* api) {
 
     c.@print_stmt() {
       c.printf("alias %s", entry.name);
-      c.printf(" = %s", entry.type.to_string(api));
+      c.printf(" = %s", type_to_string(&entry.type, api));
     };
   }
 }
@@ -237,7 +237,7 @@ fn void generate_struct(CodeWriter* c, Api* api, Struct* entry, List{Struct*}* a
           if (try type_details = field_entry.type.type_details.get()) {
             c.printf("%s_%s %s", entry.name, field_entry.name, utils::to_snake_case(field_entry.name));
           } else {
-            c.printf("%s %s", field_entry.type.to_string(api), utils::to_snake_case(field_entry.name));
+            c.printf("%s %s", type_to_string(&field_entry.type, api), utils::to_snake_case(field_entry.name));
           }
         };
       }
@@ -273,7 +273,7 @@ fn void generate_structs(CodeWriter* c, Api* api) {
       foreach (field_entry : entry.fields) {
         if (try type_details = field_entry.type.type_details.get()) {
           c.@print_stmt() {
-            c.printf("alias %s_%s = %s", entry.name, field_entry.name, field_entry.type.to_string(api));
+            c.printf("alias %s_%s = %s", entry.name, field_entry.name, type_to_string(&field_entry.type, api));
           };
         }
       }
@@ -304,14 +304,14 @@ fn void generate_functions(CodeWriter* c, Api* api) {
       function_name = utils::to_snake_case(function_name);
     }
 
-    String type = entry.return_type.to_string(api);
+    String type = type_to_string(&entry.return_type, api);
     String arguments = generate_function_arguments(api, function_name, &entry.arguments);
 
     foreach (argument_entry : entry.arguments) {
       if (try argument_type = argument_entry.type.get()) {
         if (try argument_type.type_details.get()) {
           c.@print_stmt() {
-            c.printf("alias %s_%s = %s", utils::to_pascal_case(function_name), argument_entry.name, argument_type.to_string(api));
+            c.printf("alias %s_%s = %s", utils::to_pascal_case(function_name), argument_entry.name, type_to_string(&argument_type, api));
           };
         }
       }
