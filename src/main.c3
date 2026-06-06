@@ -62,8 +62,108 @@ fn bool enum_name_exist(Api* api, String name) {
   return false;
 }
 
-fn void generate_defines(OutStream out, Api* api) {
-  io::fprintfn(out, "module imgui;\n");
+struct CodeWriter {
+  File file;
+  DString indent_string;
+}
+
+fn CodeWriter code_writer_init(File file = *io::stdout()) {
+  CodeWriter cw = {
+    .file = file,
+  };
+  cw.indent_string.tinit();
+  return cw;
+}
+
+fn CodeWriter code_writer_init_from_file(String path, String mode = "w") {
+  CodeWriter cw = {
+    .file = file::open(path, mode)!!,
+  };
+  cw.indent_string.tinit();
+  return cw;
+}
+
+fn String CodeWriter.indent(&self) {
+  self.indent_string.append_string("  ");
+  return self.indent_string.str_view();
+}
+
+fn String CodeWriter.unindent(&self) {
+  self.indent_string.delete(self.indent_string.len() - 2, 2);
+  return self.indent_string.str_view();
+}
+
+macro void? CodeWriter.close(&self) {
+  if (!self.file.isatty()) {
+    return self.file.close();
+  }
+}
+
+macro void CodeWriter.printn(&self, x = "") {
+  io::fprintn(&self.file, x)!!;
+}
+
+macro void CodeWriter.print(&self, x = "") {
+  io::fprint(&self.file, x)!!;
+}
+
+fn void? code_writer_out_fn(void* buffer, char c) @private {
+  CodeWriter* self = buffer;
+  return self.file.write_byte(c);
+}
+
+macro sz? CodeWriter.printf(&self, String format, args...) @format(1) @maydiscard
+{
+	Formatter formatter;
+	PutcharBuffer buff;
+	formatter.init(&code_writer_out_fn, self);
+	return formatter.vprintf(format, args);
+}
+
+macro sz? CodeWriter.printfn(&self, String format, args...) @format(1) @maydiscard
+{
+	Formatter formatter;
+	PutcharBuffer buff;
+	formatter.init(&code_writer_out_fn, self);
+  sz len = formatter.vprintf(format, args)!;
+	self.file.write_byte('\n')!;
+  self.file.flush()!;
+	return len + 1;
+}
+
+macro void CodeWriter.@print_stmt(&self, String end = ";"; @body()) {
+  self.print(self.indent_string);
+  @body();
+  self.printn(end);
+}
+
+macro void CodeWriter.@print_body(&self; @body()) {
+  self.printn(" {");
+  self.indent();
+  @body();
+  self.unindent();
+  self.printfn("%s}", self.indent_string);
+}
+
+macro void CodeWriter.@print_struct(&self, String type, String name; @body()) {
+  self.printf("%s%s", self.indent_string, type);
+  if (name.len > 0) {
+    self.printf(" %s", name);
+  }
+  self.@print_body() {
+    @body();
+  };
+}
+
+macro void CodeWriter.print_module(&self, String name) {
+  self.@print_stmt() {
+    self.printf("module %s", name);
+  };
+  self.printn();
+}
+
+fn void generate_defines(CodeWriter* c, Api* api) {
+  c.print_module("imgui");
 
   foreach (entry : api.defines) {
     // Ignores
@@ -86,14 +186,16 @@ fn void generate_defines(OutStream out, Api* api) {
     }
 
     // Generation
-    io::fprintf(out, "const %s = ", entry.name)!!;
-    if (try content = entry.content.get()) {
-      io::fprintf(out, "%s", content)!!;
-    } else {
-      io::fprintf(out, "true")!!;
-    }
-    io::fprintn(out, ";")!!;
-    io::fprintn(out)!!;
+    c.@print_stmt() {
+      c.printf("const %s = ", entry.name);
+      if (try content = entry.content.get()) {
+        c.printf("%s", content);
+      } else {
+        c.printf("true");
+      }
+    };
+
+    c.printn();
   }
 }
 
@@ -187,123 +289,126 @@ fn String fix_enum_name(String name, String field_prefix) {
   return string_buffer.tcopy_str();
 }
 
-fn void generate_enums(OutStream out, Api* api) {
-  io::fprintfn(out, "module imgui;\n");
+fn void generate_enums(CodeWriter* c, Api* api) {
+  c.print_module("imgui");
 
   foreach (entry : api.enums) {
     String field_prefix = string::tformat("%s_", entry.name.strip_suffix("_"));
 
-    io::fprintf(out, "constdef %s", entry.name.strip_suffix("_"))!!;
+    c.printf("constdef %s", entry.name.strip_suffix("_"))!!;
     if (field_prefix == "ImGuiDir_") {
       assert(true);
     }
 
     if (try storage_type = entry.storage_type.get()) {
-      io::fprintf(out, " : inline %s", storage_type.to_string(api))!!;
+      c.printf(" : inline %s", storage_type.to_string(api))!!;
     } else if (try type = api.typedefs.find_enum_type(entry.name).get()) {
-      io::fprintf(out, " : inline %s", type.to_string(api))!!;
+      c.printf(" : inline %s", type.to_string(api))!!;
     }
 
-    io::fprintfn(out, " {")!!;
+    c.@print_body() {
+      HashSet{String} element_names;
+      element_names.tinit();
 
-    HashSet{String} element_names;
-    element_names.tinit();
-
-    foreach (element : entry.elements) {
-      element_names.add(element.name);
-    }
-
-    foreach (element : entry.elements) {
-      DString string_buffer;
-      string_buffer.tinit();
-
-      io::fprintf(out, "  %s = ", fix_enum_name(element.name, field_prefix))!!;
-
-      if (try value_expression = element.value_expression.get()) {
-        if (entry.is_flags_enum && value_expression.contains_char('|')) {
-          // NAME = CONSTANT_A | CONSTANT_B
-          foreach (idx, &name: value_expression.tsplit("|")) {
-            if (idx != 0) {
-              io::fprint(out, " | ")!!;
-            }
-            io::fprintf(out, "%s", fix_enum_name(*name, field_prefix))!!;
-          }
-        } else if (element_names.contains(value_expression)) {
-          // NAME = CONSTANT
-          io::fprintf(out, "%s", fix_enum_name(value_expression, field_prefix))!!;
-        } else if (try value_expression.trim().index_of_char_from('-', 1)) { // skip the first index if value_expression = "-1"
-          // NAME = CONSTANT_END - CONSTANT_BEGIN
-          foreach (idx, &name: value_expression.tsplit("-")) {
-            if (idx != 0) {
-              io::fprint(out, " - ")!!;
-            }
-            io::fprintf(out, "%s", fix_enum_name(*name, field_prefix))!!;
-          }
-        } else {
-          // NAME = EXPRESSION
-          io::fprintf(out, "%s", value_expression)!!;
-        }
-      } else {
-        // NAME = VALUE
-        io::fprintf(out, "%s", element.value)!!;
+      foreach (element : entry.elements) {
+        element_names.add(element.name);
       }
-      io::fprint(out, ",")!!;
 
-      io::fprintn(out)!!;
-    }
+      foreach (element : entry.elements) {
+        DString string_buffer;
+        string_buffer.tinit();
 
-    io::fprintn(out, "}")!!;
-    io::fprintn(out)!!;
+        c.@print_stmt(",") {
+          c.printf("%s = ", fix_enum_name(element.name, field_prefix));
+
+          if (try value_expression = element.value_expression.get()) {
+            if (entry.is_flags_enum && value_expression.contains_char('|')) {
+              // NAME = CONSTANT_A | CONSTANT_B
+              foreach (idx, &name: value_expression.tsplit("|")) {
+                if (idx != 0) {
+                  c.print(" | ");
+                }
+                c.printf("%s", fix_enum_name(*name, field_prefix));
+              }
+            } else if (element_names.contains(value_expression)) {
+              // NAME = CONSTANT
+              c.printf("%s", fix_enum_name(value_expression, field_prefix));
+            } else if (try value_expression.trim().index_of_char_from('-', 1)) { // skip the first index if value_expression = "-1"
+              // NAME = CONSTANT_END - CONSTANT_BEGIN
+              foreach (idx, &name: value_expression.tsplit("-")) {
+                if (idx != 0) {
+                  c.print(" - ");
+                }
+                c.printf("%s", fix_enum_name(*name, field_prefix));
+              }
+            } else {
+              // NAME = EXPRESSION
+              c.printf("%s", value_expression);
+            }
+          } else {
+            // NAME = VALUE
+            c.printf("%s", element.value);
+          }
+        };
+      }
+    };
+
+    c.printn();
   }
 }
 
-fn void generate_typedefs(OutStream out, Api* api) {
-  io::fprintfn(out, "module imgui;\n");
+fn void generate_typedefs(CodeWriter* c, Api* api) {
+  c.print_module("imgui");
 
   foreach (entry : api.typedefs) {
     if (enum_name_exist(api, entry.name)) {
       continue;
     }
 
-    io::fprintf(out, "alias %s", entry.name)!!;
-    io::fprintf(out, " = %s", entry.type.to_string(api))!!;
-    io::fprintn(out, ";")!!;
-    io::fprintn(out)!!;
+    c.@print_stmt() {
+      c.printf("alias %s", entry.name);
+      c.printf(" = %s", entry.type.to_string(api));
+    };
   }
 }
 
-fn void generate_struct(OutStream out, Api* api, Struct* entry, List{Struct*}* anonymous_structs, String indent = "") {
+fn void generate_struct(CodeWriter* c, Api* api, Struct* entry, List{Struct*}* anonymous_structs) {
+  String kind = "";
+  String name = "";
   switch (entry.kind) {
     case StructKind.STRUCT:
-      io::fprintfn(out, "%sstruct %s {", indent, entry.name)!!;
+      kind = "struct";
+      name = entry.name;
     case StructKind.UNION:
-      io::fprintfn(out, "%sunion {", indent)!!;
+      kind = "union";
   }
 
-  foreach (field_entry : entry.fields) {
-    if (field_entry.is_anonymous) {
-      Struct* anonymous_struct = null;
-      foreach (anonymous_struct_entry : anonymous_structs.array_view()) {
-        if (field_entry.name == anonymous_struct_entry.name) {
-          anonymous_struct = anonymous_struct_entry;
+  c.@print_struct(kind, name) {
+    foreach (field_entry : entry.fields) {
+      if (field_entry.is_anonymous) {
+        Struct* anonymous_struct = null;
+        foreach (anonymous_struct_entry : anonymous_structs.array_view()) {
+          if (field_entry.name == anonymous_struct_entry.name) {
+            anonymous_struct = anonymous_struct_entry;
+          }
         }
-      }
-      assert(anonymous_struct != null);
-      generate_struct(out, api, anonymous_struct, anonymous_structs, string::tformat("%s  ", indent));
-    } else {
-      if (try type_details = field_entry.type.type_details.get()) {
-        io::fprintf(out, "%s  %s_%s %s", indent, entry.name, field_entry.name, utils::to_snake_case(field_entry.name))!!;
+        assert(anonymous_struct != null);
+        generate_struct(c, api, anonymous_struct, anonymous_structs);
       } else {
-        io::fprintf(out, "%s  %s %s", indent, field_entry.type.to_string(api), utils::to_snake_case(field_entry.name))!!;
+        c.@print_stmt() {
+          if (try type_details = field_entry.type.type_details.get()) {
+            c.printf("%s_%s %s", entry.name, field_entry.name, utils::to_snake_case(field_entry.name));
+          } else {
+            c.printf("%s %s", field_entry.type.to_string(api), utils::to_snake_case(field_entry.name));
+          }
+        };
       }
-      io::fprintfn(out, ";")!!;
     }
-  }
-  io::fprintfn(out, "%s}", indent)!!;
+  };
 }
 
-fn void generate_structs(OutStream out, Api* api) {
-  io::fprintfn(out, "module imgui;\n");
+fn void generate_structs(CodeWriter* c, Api* api) {
+  c.print_module("imgui");
 
   List{Struct*} anonymous_structs;
   anonymous_structs.tinit();
@@ -323,16 +428,20 @@ fn void generate_structs(OutStream out, Api* api) {
 
     if (entry.forward_declaration) {
       // TODO: should it really be void*?
-      io::fprintfn(out, "alias %s = void*;", entry.name)!!;
+      c.@print_stmt() {
+        c.printf("alias %s = void*", entry.name);
+      };
     } else {
       foreach (field_entry : entry.fields) {
         if (try type_details = field_entry.type.type_details.get()) {
-          io::fprintfn(out, "alias %s_%s = %s;", entry.name, field_entry.name, field_entry.type.to_string(api))!!;
+          c.@print_stmt() {
+            c.printf("alias %s_%s = %s", entry.name, field_entry.name, field_entry.type.to_string(api));
+          };
         }
       }
-      generate_struct(out, api, &entry, &anonymous_structs);
+      generate_struct(c, api, &entry, &anonymous_structs);
     }
-    io::fprintn(out)!!;
+    c.printn();
   }
 }
 
@@ -358,8 +467,8 @@ fn String generate_function_arguments(Api* api, String function_name, List{Funct
   return argument.tcopy_str();
 }
 
-fn void generate_functions(OutStream out, Api* api) {
-  io::fprintfn(out, "module imgui;\n");
+fn void generate_functions(CodeWriter* c, Api* api) {
+  c.print_module("imgui");
 
   foreach (entry : api.functions) {
     String cname = entry.name;
@@ -385,38 +494,41 @@ fn void generate_functions(OutStream out, Api* api) {
     foreach (argument_entry : entry.arguments) {
       if (try argument_type = argument_entry.type.get()) {
         if (try argument_type.type_details.get()) {
-          io::fprintfn(out, "alias %s_%s = %s;", utils::to_pascal_case(function_name), argument_entry.name, argument_type.to_string(api))!!;
+          c.@print_stmt() {
+            c.printf("alias %s_%s = %s", utils::to_pascal_case(function_name), argument_entry.name, argument_type.to_string(api));
+          };
         }
       }
     }
-    io::fprintf(out, "fn %s %s(", type, function_name)!!;
-    io::fprintf(out, "%s) @cname(\"%s\");", arguments, cname)!!;
 
-    io::fprintn(out)!!;
+    c.@print_stmt() {
+      c.printf("fn %s %s(", type, function_name);
+      c.printf("%s) @cname(\"%s\")", arguments, cname);
+    };
   }
 }
 
 fn void generate(Api* api) {
-  File file_defines = file::open("lib/defines.c3", "w")!!;
-  defer file_defines.close();
+  CodeWriter cw_defines = code_writer_init_from_file("lib/defines.c3");
+  defer cw_defines.close()!!;
 
-  File file_enums = file::open("lib/enums.c3", "w")!!;
-  defer file_enums.close();
+  CodeWriter cw_enums = code_writer_init_from_file("lib/enums.c3");
+  defer cw_enums.close()!!;
 
-  File file_typedefs = file::open("lib/typedefs.c3", "w")!!;
-  defer file_typedefs.close();
+  CodeWriter cw_typedefs = code_writer_init_from_file("lib/typedefs.c3");
+  defer cw_typedefs.close()!!;
 
-  File file_structs = file::open("lib/structs.c3", "w")!!;
-  defer file_structs.close();
+  CodeWriter cw_structs = code_writer_init_from_file("lib/structs.c3");
+  defer cw_structs.close()!!;
 
-  File file_functions = file::open("lib/functions.c3i", "w")!!;
-  defer file_functions.close();
+  CodeWriter cw_functions = code_writer_init_from_file("lib/functions.c3i");
+  defer cw_functions.close()!!;
 
-  generate_defines(&file_defines, api);
-  generate_enums(&file_enums, api);
-  generate_typedefs(&file_typedefs, api);
-  generate_structs(&file_structs, api);
-  generate_functions(&file_functions, api);
+  generate_defines(&cw_defines, api);
+  generate_enums(&cw_enums, api);
+  generate_typedefs(&cw_typedefs, api);
+  generate_structs(&cw_structs, api);
+  generate_functions(&cw_functions, api);
 }
 
 macro filter_api_list(Api* imconfig_data, list) {
