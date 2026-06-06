@@ -41,8 +41,9 @@
         "src/info/enums.c3",
         "src/info/type.c3",
         "src/info/api.c3",
-        "src/change_case_utils.c3",
-        "src/utils.c3",
+        "src/utils/change_case_utils.c3",
+        "src/utils/code_writer.c3",
+        "src/utils/utils.c3",
       ],
     },
     "target": {
