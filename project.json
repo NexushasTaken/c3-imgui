@@ -44,6 +44,7 @@
         "src/generation/generators.c3",
         "src/generation/gen_utils.c3",
         "src/generation/filters.c3",
+        "src/generation/misc.c3",
         "src/utils/change_case_utils.c3",
         "src/utils/code_writer.c3",
         "src/utils/utils.c3",

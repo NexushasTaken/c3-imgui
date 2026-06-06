@@ -1,4 +1,9 @@
-module generator;
+module generator::generation::filters;
+
+import generator::generation::misc;
+import generator::info::api;
+import generator::info::define;
+import generator::info::function;
 
 macro filter_api_list(Api* imconfig_data, list) {
   list.retain_using_test(
@@ -37,7 +42,7 @@ fn bool filter_functions_vaargs(Function* entry, any _api) {
       return true;
     }
     if (try type = argument_entry.type.get()) {
-      if (type_to_string(&type, api) == "va_list") {
+      if (misc::type_to_string(&type, api) == "va_list") {
         return true;
       }
     }

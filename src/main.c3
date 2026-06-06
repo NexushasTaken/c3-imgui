@@ -7,6 +7,8 @@ import std::io;
 import generator::info::api;
 import generator::utils;
 import generator::utils::code_writer;
+import generator::generation::filters;
+import generator::generation::generators;
 
 fn Object* get_json_from_file(String file_path) {
   io::File handle = file::open(file_path, "r")!!;
@@ -31,11 +33,11 @@ fn void generate(Api* api) {
   CodeWriter cw_functions = code_writer::init_from_file("lib/functions.c3i");
   defer cw_functions.close()!!;
 
-  generate_defines(&cw_defines, api);
-  generate_enums(&cw_enums, api);
-  generate_typedefs(&cw_typedefs, api);
-  generate_structs(&cw_structs, api);
-  generate_functions(&cw_functions, api);
+  generators::generate_defines(&cw_defines, api);
+  generators::generate_enums(&cw_enums, api);
+  generators::generate_typedefs(&cw_typedefs, api);
+  generators::generate_structs(&cw_structs, api);
+  generators::generate_functions(&cw_functions, api);
 }
 
 fn void main() {
@@ -44,6 +46,6 @@ fn void main() {
 
   Api imgui_api = api::to_api(imgui_data);
   Api imconfig_api = api::to_api(imconfig_data);
-  filter_api(&imgui_api, &imconfig_api);
+  filters::filter_api(&imgui_api, &imconfig_api);
   generate(&imgui_api);
 }
