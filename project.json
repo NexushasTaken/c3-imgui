@@ -1,6 +1,6 @@
 {
   // Language version of C3.
-  "langrev": "1",
+  "langrev": "0.8.0_3",
   // Warnings used for all targets.
   "warnings": [ "no-unused" ],
   // Directories where C3 library files may be found.
@@ -11,7 +11,7 @@
   "authors": [ "NexushasTaken <nexushastaken@gmail.com>" ],
   // Version using semantic versioning.
   // (same as Dear ImGui Version)
-  "version": "1.91.0",
+  "version": "1.92.8",
   // Sources compiled for all targets.
   //"sources": [ "src/**" ],
   // C sources if the project also compiles C sources
