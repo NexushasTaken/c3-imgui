@@ -523,7 +523,7 @@ fn void ImGuiListClipper.include_item_by_index(ImGuiListClipper* self, CInt item
 fn void ImGuiListClipper.include_items_by_index(ImGuiListClipper* self, CInt item_begin, CInt item_end) @cname("ImGuiListClipper_IncludeItemsByIndex");
 fn void ImGuiListClipper.seek_cursor_for_item(ImGuiListClipper* self, CInt item_index) @cname("ImGuiListClipper_SeekCursorForItem");
 fn void ImColor.set_hsv(ImColor* self, float h, float s, float v, float a) @cname("ImColor_SetHSV");
-fn ImColor im_color_im_(float h, float s, float v, float a) @cname("ImColor_HSV");
+fn ImColor im_color_hsv(float h, float s, float v, float a) @cname("ImColor_HSV");
 fn void ImGuiSelectionBasicStorage.apply_requests(ImGuiSelectionBasicStorage* self, ImGuiMultiSelectIO* ms_io) @cname("ImGuiSelectionBasicStorage_ApplyRequests");
 fn bool ImGuiSelectionBasicStorage.contains(ImGuiSelectionBasicStorage* self, ImGuiID id) @cname("ImGuiSelectionBasicStorage_Contains");
 fn void ImGuiSelectionBasicStorage.clear(ImGuiSelectionBasicStorage* self) @cname("ImGuiSelectionBasicStorage_Clear");

@@ -79,6 +79,16 @@ fn String match_uppercased(String str) @local {
   return str[:i];
 }
 
+List{MatchWord} matchs;
+
+fn void init_matchs() @init {
+  matchs.push(&match_lowercased);
+  matchs.push(&match_capitalized);
+  matchs.push(&match_uppercased_whole);
+  matchs.push(&match_uppercased_word);
+  matchs.push(&match_uppercased);
+}
+
 /*
 ([a-z]+)
 ([A-Z][a-z0-9]+)
@@ -124,17 +134,9 @@ fn void fmt_camelized(DString* buf, String str, usz n) {
   }
 }
 
-fn String change_case(DString* buffer, String str, String delimiter, FormatWord fmt_word, bool clear = true) {
-  List{MatchWord} matchs;
-  matchs.push(&match_lowercased);
-  matchs.push(&match_capitalized);
-  matchs.push(&match_uppercased_whole);
-  matchs.push(&match_uppercased_word);
-  matchs.push(&match_uppercased);
-
-  if (clear) {
-    buffer.clear();
-  }
+fn String change_case(String str, String delimiter, FormatWord fmt_word) {
+  DString buffer;
+  buffer.tinit();
 
   usz words = 0;
   usz i = 0;
@@ -150,20 +152,19 @@ fn String change_case(DString* buffer, String str, String delimiter, FormatWord 
         if (words != 0) {
           buffer.append_string(delimiter);
         }
-        fmt_word(buffer, word, words);
+        fmt_word(&buffer, word, words);
         words += 1;
         break;
       }
     }
   }
-  return buffer.str_view();
+  return buffer.tcopy_str();
 }
 
-// FIX: buffer needs to be removed, as it introduce bugs.
-macro String to_constant_case(DString* buffer, String str, bool clear = true) =>     change_case(buffer, str, "_", &fmt_uppercase, clear);
-macro String to_camel_case(DString* buffer, String str, bool clear = true) => change_case(buffer, str, "", &fmt_camelized, clear);
-macro String to_pascal_case(DString* buffer, String str, bool clear = true) => change_case(buffer, str, "", &fmt_capitalized, clear);
-macro String to_snake_case(DString* buffer, String str, bool clear = true) => change_case(buffer, str, "_", &fmt_lowercase, clear);
+macro String to_constant_case(String str) => change_case(str, "_", &fmt_uppercase);
+macro String to_camel_case(String str) => change_case(str, "", &fmt_camelized);
+macro String to_pascal_case(String str) => change_case(str, "", &fmt_capitalized);
+macro String to_snake_case(String str) => change_case(str, "_", &fmt_lowercase);
 
 macro @assert_equal(#left, #right) {
   assert((#left) == (#right), "%d : \"%s\" != \"%s\"", ($$LINE), (#left), (#right));
@@ -220,58 +221,47 @@ fn void test_match_uppercase_word() @test {
 }
 
 fn void test_to_snake_case() @test {
-  DString buffer;
-  buffer.tinit();
-  @assert_equal(to_snake_case(&buffer, "VSlider", true), "v_slider");
-  @assert_equal(to_snake_case(&buffer, "HelloWorld", true), "hello_world");
-  @assert_equal(to_snake_case(&buffer, "HELLOWorld", true), "hello_world");
-  @assert_equal(to_snake_case(&buffer, "DrawFPS", true), "draw_fps");
-  @assert_equal(to_snake_case(&buffer, "ITSWorking!", true), "its_working");
-  @assert_equal(to_snake_case(&buffer, "hello_world", true), "hello_world");
-  @assert_equal(to_snake_case(&buffer, "helloWorld", true), "hello_world");
+  @assert_equal(to_snake_case("VSlider"), "v_slider");
+  @assert_equal(to_snake_case("HelloWorld"), "hello_world");
+  @assert_equal(to_snake_case("HELLOWorld"), "hello_world");
+  @assert_equal(to_snake_case("DrawFPS"), "draw_fps");
+  @assert_equal(to_snake_case("ITSWorking!"), "its_working");
+  @assert_equal(to_snake_case("hello_world"), "hello_world");
+  @assert_equal(to_snake_case("helloWorld"), "hello_world");
 }
 
 fn void test_to_camel_case() @test {
-  DString buffer;
-  buffer.tinit();
-  @assert_equal(to_camel_case(&buffer, "VSlider", true), "vSlider");
-  @assert_equal(to_camel_case(&buffer, "HelloWorld", true), "helloWorld");
-  @assert_equal(to_camel_case(&buffer, "HELLOWorld", true), "helloWorld");
-  @assert_equal(to_camel_case(&buffer, "DrawFPS", true), "drawFps");
-  @assert_equal(to_camel_case(&buffer, "ITSWorking!", true), "itsWorking");
-  @assert_equal(to_camel_case(&buffer, "hello_world", true), "helloWorld");
-  @assert_equal(to_camel_case(&buffer, "helloWorld", true), "helloWorld");
+  @assert_equal(to_camel_case("VSlider"), "vSlider");
+  @assert_equal(to_camel_case("HelloWorld"), "helloWorld");
+  @assert_equal(to_camel_case("HELLOWorld"), "helloWorld");
+  @assert_equal(to_camel_case("DrawFPS"), "drawFps");
+  @assert_equal(to_camel_case("ITSWorking!"), "itsWorking");
+  @assert_equal(to_camel_case("hello_world"), "helloWorld");
+  @assert_equal(to_camel_case("helloWorld"), "helloWorld");
 }
 
 fn void test_to_constant_case() @test {
-  DString buffer;
-  buffer.tinit();
-  @assert_equal(to_constant_case(&buffer, "VSlider", true), "V_SLIDER");
-  @assert_equal(to_constant_case(&buffer, "HelloWorld", true), "HELLO_WORLD");
-  @assert_equal(to_constant_case(&buffer, "HELLOWorld", true), "HELLO_WORLD");
-  @assert_equal(to_constant_case(&buffer, "DrawFPS", true), "DRAW_FPS");
-  @assert_equal(to_constant_case(&buffer, "ITSWorking!", true), "ITS_WORKING");
-  @assert_equal(to_constant_case(&buffer, "hello_world", true), "HELLO_WORLD");
-  @assert_equal(to_constant_case(&buffer, "helloWorld", true), "HELLO_WORLD");
+  @assert_equal(to_constant_case("VSlider"), "V_SLIDER");
+  @assert_equal(to_constant_case("HelloWorld"), "HELLO_WORLD");
+  @assert_equal(to_constant_case("HELLOWorld"), "HELLO_WORLD");
+  @assert_equal(to_constant_case("DrawFPS"), "DRAW_FPS");
+  @assert_equal(to_constant_case("ITSWorking!"), "ITS_WORKING");
+  @assert_equal(to_constant_case("hello_world"), "HELLO_WORLD");
+  @assert_equal(to_constant_case("helloWorld"), "HELLO_WORLD");
 }
 
 fn void test_to_pascal_case() @test {
-  DString buffer;
-  buffer.tinit();
-  @assert_equal(to_pascal_case(&buffer, "VSlider", true), "VSlider");
-  @assert_equal(to_pascal_case(&buffer, "HelloWorld", true), "HelloWorld");
-  @assert_equal(to_pascal_case(&buffer, "HELLOWorld", true), "HelloWorld");
-  @assert_equal(to_pascal_case(&buffer, "DrawFPS", true), "DrawFps");
-  @assert_equal(to_pascal_case(&buffer, "ITSWorking!", true), "ItsWorking");
-  @assert_equal(to_pascal_case(&buffer, "hello_world", true), "HelloWorld");
-  @assert_equal(to_pascal_case(&buffer, "helloWorld", true), "HelloWorld");
+  @assert_equal(to_pascal_case("VSlider"), "VSlider");
+  @assert_equal(to_pascal_case("HelloWorld"), "HelloWorld");
+  @assert_equal(to_pascal_case("HELLOWorld"), "HelloWorld");
+  @assert_equal(to_pascal_case("DrawFPS"), "DrawFps");
+  @assert_equal(to_pascal_case("ITSWorking!"), "ItsWorking");
+  @assert_equal(to_pascal_case("hello_world"), "HelloWorld");
+  @assert_equal(to_pascal_case("helloWorld"), "HelloWorld");
 }
 
 fn void test_change_case2() @test {
   io::printn();
-  DString buffer;
-  buffer.tinit();
-
   io::printfn("\n// Match uppercased word");
   io::printfn("%s", match_uppercased_word("FOO_"));
   io::printfn("%s", match_uppercased_word("HELLOWorld"));

@@ -104,13 +104,10 @@ fn String TypeDescription.to_string(&self, Api* api) {
     case Kind.FUNCTION:
       return "<FUNCTION>";
     case Kind.ARRAY:
-      DString string_buffer;
-      string_buffer.tinit();
-
       String bounds = self.array.bounds.get() ?? "";
       if (try prefix = enum_field_prefix(api, bounds).get()) {
         String enum_name = prefix.strip_suffix("_");
-        String enum_field = utils::to_constant_case(&string_buffer, bounds.strip_prefix(prefix));
+        String enum_field = utils::to_constant_case(bounds.strip_prefix(prefix));
         bounds = string::tformat("%s.%s", enum_name, enum_field);
       }
 
@@ -186,7 +183,8 @@ fn String fix_enum_name(String name, String field_prefix) {
   if (field_name.len > 0 && field_name[0].is_digit()) {
     string_buffer.append_string("KEY_");
   }
-  return utils::to_constant_case(&string_buffer, field_name, false);
+  string_buffer.append_string(utils::to_constant_case(field_name));
+  return string_buffer.tcopy_str();
 }
 
 fn void generate_enums(OutStream out, Api* api) {
@@ -275,9 +273,6 @@ fn void generate_typedefs(OutStream out, Api* api) {
 }
 
 fn void generate_struct(OutStream out, Api* api, Struct* entry, List{Struct*}* anonymous_structs, String indent = "") {
-  DString buffer;
-  buffer.tinit();
-
   switch (entry.kind) {
     case StructKind.STRUCT:
       io::fprintfn(out, "%sstruct %s {", indent, entry.name)!!;
@@ -297,9 +292,9 @@ fn void generate_struct(OutStream out, Api* api, Struct* entry, List{Struct*}* a
       generate_struct(out, api, anonymous_struct, anonymous_structs, string::tformat("%s  ", indent));
     } else {
       if (try type_details = field_entry.type.type_details.get()) {
-        io::fprintf(out, "%s  %s_%s %s", indent, entry.name, field_entry.name, utils::to_snake_case(&buffer, field_entry.name))!!;
+        io::fprintf(out, "%s  %s_%s %s", indent, entry.name, field_entry.name, utils::to_snake_case(field_entry.name))!!;
       } else {
-        io::fprintf(out, "%s  %s %s", indent, field_entry.type.to_string(api), utils::to_snake_case(&buffer, field_entry.name))!!;
+        io::fprintf(out, "%s  %s %s", indent, field_entry.type.to_string(api), utils::to_snake_case(field_entry.name))!!;
       }
       io::fprintfn(out, ";")!!;
     }
@@ -345,16 +340,13 @@ fn String generate_function_arguments(Api* api, String function_name, List{Funct
   DString argument;
   argument.tinit();
 
-  DString buffer;
-  buffer.tinit();
-
   foreach (idx, entry : arguments) {
     if (idx != 0) {
       argument.append(", ");
     }
     if (try argument_type = entry.type.get()) {
       if (try argument_type.type_details.get()) {
-        argument.appendf("%s_%s", utils::to_pascal_case(&buffer, function_name), entry.name)!!;
+        argument.appendf("%s_%s", utils::to_pascal_case(function_name), entry.name)!!;
       } else {
         argument.append(argument_type.to_string(api));
       }
@@ -373,21 +365,18 @@ fn void generate_functions(OutStream out, Api* api) {
     String cname = entry.name;
     String function_name = entry.name;
 
-    DString buffer;
-    buffer.tinit();
-
     if (try original_class = entry.original_class.get()) {
-      function_name = function_name.strip_prefix(string::tformat("%s_", original_class)).tcopy(); // FIX: remove .tcopy()
-      function_name = utils::to_snake_case(&buffer, function_name);
+      function_name = function_name.strip_prefix(string::tformat("%s_", original_class));
+      function_name = utils::to_snake_case(function_name);
       if (entry.is_static) { // TODO: temporary?, think of a better way to generate static functions
-        function_name = string::tformat("%s_%s", utils::to_snake_case(&buffer, original_class), function_name);
+        function_name = string::tformat("%s_%s", utils::to_snake_case(original_class), function_name);
       } else {
         function_name = string::tformat("%s.%s", original_class, function_name);
       }
     } else {
       // ImGui::* function
       function_name = function_name.strip_prefix("ImGui_");
-      function_name = utils::to_snake_case(&buffer, function_name).tcopy(); // FIX: remove .tcopy()
+      function_name = utils::to_snake_case(function_name);
     }
 
     String type = entry.return_type.to_string(api);
@@ -396,7 +385,7 @@ fn void generate_functions(OutStream out, Api* api) {
     foreach (argument_entry : entry.arguments) {
       if (try argument_type = argument_entry.type.get()) {
         if (try argument_type.type_details.get()) {
-          io::fprintfn(out, "alias %s_%s = %s;", utils::to_pascal_case(&buffer, function_name), argument_entry.name, argument_type.to_string(api))!!;
+          io::fprintfn(out, "alias %s_%s = %s;", utils::to_pascal_case(function_name), argument_entry.name, argument_type.to_string(api))!!;
         }
       }
     }
