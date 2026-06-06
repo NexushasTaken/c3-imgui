@@ -1,6 +1,7 @@
 {
   "provides" : "imgui",
   "sources" : [ "lib/**" ],
+  "c-include-dirs" : [ "lib/**" ],
   "linklib-dir" : "linked-libs",
   "targets" : {
     "android-aarch64" : {
