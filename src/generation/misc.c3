@@ -63,6 +63,9 @@ fn String type_to_string(Type* self, Api* api) {
   if (type == "CChar*") {
     return "ZString";
   }
+  if (type == "CChar**") {
+    return "ZString[]";
+  }
   if (type == "CChar*[]") {
     return "ZString[]";
   }

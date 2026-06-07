@@ -716,7 +716,7 @@ fn ZString ImFont.get_debug_name(&self) @cname("ImFont_GetDebugName");
 fn ImFontBaked* ImFont.get_font_baked(&self, float font_size) @cname("ImFont_GetFontBaked");
 fn ImFontBaked* ImFont.get_font_baked_ex(&self, float font_size, float density) @cname("ImFont_GetFontBakedEx");
 fn ImVec2 ImFont.calc_text_size_a(&self, float size, float max_width, float wrap_width, ZString text_begin) @cname("ImFont_CalcTextSizeA");
-fn ImVec2 ImFont.calc_text_size_a_ex(&self, float size, float max_width, float wrap_width, ZString text_begin, ZString text_end, CChar** out_remaining) @cname("ImFont_CalcTextSizeAEx");
+fn ImVec2 ImFont.calc_text_size_a_ex(&self, float size, float max_width, float wrap_width, ZString text_begin, ZString text_end, ZString[] out_remaining) @cname("ImFont_CalcTextSizeAEx");
 fn ZString ImFont.calc_word_wrap_position(&self, float size, ZString text, ZString text_end, float wrap_width) @cname("ImFont_CalcWordWrapPosition");
 fn void ImFont.render_char(&self, ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col, ImWchar c) @cname("ImFont_RenderChar");
 fn void ImFont.render_char_ex(&self, ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col, ImWchar c, ImVec4* cpu_fine_clip) @cname("ImFont_RenderCharEx");
