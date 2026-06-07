@@ -52,7 +52,7 @@
     },
     "target": {
       "type": "executable",
-      "sources": ["src/target.c3"],
+      "sources": ["utils/target.c3"],
     },
     "imgui_syntax_check": {
       "type": "executable",
@@ -66,6 +66,15 @@
     "subtype_inheritance": {
       "type": "executable",
       "sources": ["test/subtype_inheritance.c3"],
+    },
+
+    "example_null": {
+      "type": "executable",
+      "sources": [
+        "examples/example_null/main.c3",
+        "backends/imgui_impl_null.c3",
+      ],
+      "dependencies": [ "imgui" ],
     },
   },
   // Global settings.
