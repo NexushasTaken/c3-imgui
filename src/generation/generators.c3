@@ -53,7 +53,7 @@ fn String generate_function_arguments(Api* api, bool is_class_method, String fun
 fn void generate_defines(CodeWriter* c, Api* api) {
   c.print_module("imgui");
 
-  foreach (entry : api.defines) {
+  foreach (idx, entry : api.defines) {
     // Ignores
     if (entry.name.starts_with("IM_MSVC")) {
       continue;
@@ -74,7 +74,7 @@ fn void generate_defines(CodeWriter* c, Api* api) {
     }
 
     // Generation
-    c.@print_stmt() {
+    c.@print_stmt(entry.comments, idx) {
       c.printf("const %s = ", entry.name);
       if (try content = entry.content.get()) {
         c.printf("%s", content);
@@ -82,16 +82,18 @@ fn void generate_defines(CodeWriter* c, Api* api) {
         c.printf("true");
       }
     };
-
-    c.printn();
   }
 }
 
 fn void generate_enums(CodeWriter* c, Api* api) {
   c.print_module("imgui");
 
-  foreach (entry : api.enums) {
+  foreach (idx, entry : api.enums) {
     String field_prefix = string::tformat("%s_", entry.name.strip_suffix("_"));
+
+    foreach (comment : entry.comments.preceding) {
+      c.printfn("%s", comment);
+    }
 
     c.printf("constdef %s", entry.name.strip_suffix("_"))!!;
     if (field_prefix == "ImGuiDir_") {
@@ -112,18 +114,18 @@ fn void generate_enums(CodeWriter* c, Api* api) {
         element_names.add(element.name);
       }
 
-      foreach (element : entry.elements) {
+      foreach (element_idx, element : entry.elements) {
         DString string_buffer;
         string_buffer.tinit();
 
-        c.@print_stmt(",") {
+        c.@print_stmt(element.comments, element_idx, ",") {
           c.printf("%s = ", gen_utils::fix_enum_name(element.name, field_prefix));
 
           if (try value_expression = element.value_expression.get()) {
             if (entry.is_flags_enum && value_expression.contains_char('|')) {
               // NAME = CONSTANT_A | CONSTANT_B
-              foreach (idx, &name: value_expression.tsplit("|")) {
-                if (idx != 0) {
+              foreach (name_idx, &name: value_expression.tsplit("|")) {
+                if (name_idx != 0) {
                   c.print(" | ");
                 }
                 c.printf("%s", gen_utils::fix_enum_name(*name, field_prefix));
@@ -133,8 +135,8 @@ fn void generate_enums(CodeWriter* c, Api* api) {
               c.printf("%s", gen_utils::fix_enum_name(value_expression, field_prefix));
             } else if (try value_expression.trim().index_of_char_from('-', 1)) { // skip the first index if value_expression = "-1"
               // NAME = CONSTANT_END - CONSTANT_BEGIN
-              foreach (idx, &name: value_expression.tsplit("-")) {
-                if (idx != 0) {
+              foreach (name_idx, &name: value_expression.tsplit("-")) {
+                if (name_idx != 0) {
                   c.print(" - ");
                 }
                 c.printf("%s", gen_utils::fix_enum_name(*name, field_prefix));
@@ -158,12 +160,12 @@ fn void generate_enums(CodeWriter* c, Api* api) {
 fn void generate_typedefs(CodeWriter* c, Api* api) {
   c.print_module("imgui");
 
-  foreach (entry : api.typedefs) {
+  foreach (idx, entry : api.typedefs) {
     if (gen_utils::enum_name_exist(api, entry.name)) {
       continue;
     }
 
-    c.@print_stmt() {
+    c.@print_stmt(entry.comments, idx) {
       c.printf("alias %s", entry.name);
       c.printf(" = %s", misc::type_to_string(&entry.type, api));
     };
@@ -182,7 +184,7 @@ fn void generate_struct(CodeWriter* c, Api* api, Struct* entry, List{Struct*}* a
   }
 
   c.@print_struct(kind, name) {
-    foreach (field_entry : entry.fields) {
+    foreach (field_idx, field_entry : entry.fields) {
       if (field_entry.is_anonymous) {
         Struct* anonymous_struct = null;
         foreach (anonymous_struct_entry : anonymous_structs.array_view()) {
@@ -193,7 +195,7 @@ fn void generate_struct(CodeWriter* c, Api* api, Struct* entry, List{Struct*}* a
         assert(anonymous_struct != null);
         generate_struct(c, api, anonymous_struct, anonymous_structs);
       } else {
-        c.@print_stmt() {
+        c.@print_stmt(field_entry.comments, field_idx) {
           if (try type_details = field_entry.type.type_details.get()) {
             c.printf("%s_%s %s", entry.name, field_entry.name, utils::to_snake_case(field_entry.name));
           } else {
@@ -217,7 +219,7 @@ fn void generate_structs(CodeWriter* c, Api* api) {
     }
   }
 
-  foreach (entry : api.structs) {
+  foreach (idx, entry : api.structs) {
     if (entry.is_anonymous) {
       continue;
     }
@@ -226,13 +228,13 @@ fn void generate_structs(CodeWriter* c, Api* api) {
 
     if (entry.forward_declaration) {
       // TODO: should it really be void*?
-      c.@print_stmt() {
+      c.@print_stmt(entry.comments, idx) {
         c.printf("alias %s = void*", entry.name);
       };
     } else {
-      foreach (field_entry : entry.fields) {
+      foreach (field_idx, field_entry : entry.fields) {
         if (try type_details = field_entry.type.type_details.get()) {
-          c.@print_stmt() {
+          c.@print_stmt(field_entry.comments, field_idx) {
             c.printf("alias %s_%s = %s", entry.name, field_entry.name, misc::type_to_string(&field_entry.type, api));
           };
         }
@@ -246,7 +248,7 @@ fn void generate_structs(CodeWriter* c, Api* api) {
 fn void generate_functions(CodeWriter* c, Api* api) {
   c.print_module("imgui");
 
-  foreach (entry : api.functions) {
+  foreach (idx, entry : api.functions) {
     String cname = entry.name;
     String function_name = entry.name;
 
@@ -271,14 +273,14 @@ fn void generate_functions(CodeWriter* c, Api* api) {
     foreach (argument_entry : entry.arguments) {
       if (try argument_type = argument_entry.type.get()) {
         if (try argument_type.type_details.get()) {
-          c.@print_stmt() {
+          c.@print_stmt({}, 0) {
             c.printf("alias %s_%s = %s", utils::to_pascal_case(function_name), argument_entry.name, misc::type_to_string(&argument_type, api));
           };
         }
       }
     }
 
-    c.@print_stmt() {
+    c.@print_stmt(entry.comments, idx) {
       c.printf("fn %s %s(", type, function_name);
       c.printf("%s) @cname(\"%s\")", arguments, cname);
       // TODO: fmt must be a String, but the api is CChar*

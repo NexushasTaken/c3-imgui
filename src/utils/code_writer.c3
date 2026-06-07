@@ -1,5 +1,6 @@
 module generator::utils::code_writer;
 
+import generator::info::generic_keys;
 import std::io;
 
 struct CodeWriter {
@@ -71,10 +72,21 @@ macro sz? CodeWriter.printfn(&self, String format, args...) @format(1) @maydisca
 	return len + 1;
 }
 
-macro void CodeWriter.@print_stmt(&self, String end = ";"; @body()) {
+macro void CodeWriter.@print_stmt(&self, Comments comments, sz idx, String end = ";"; @body()) {
+  if (idx > 0 && comments.preceding.len() > 0) {
+    self.printn();
+  }
+
+  foreach (comment : comments.preceding) {
+    self.printfn("%s%s", self.indent_string, comment);
+  }
   self.print(self.indent_string);
   @body();
-  self.printn(end);
+  if (try comment = comments.attached.get()) {
+    self.printfn("%s %s", end, comment);
+  } else {
+    self.printn(end);
+  }
 }
 
 macro void CodeWriter.@print_body(&self; @body()) {
@@ -96,7 +108,7 @@ macro void CodeWriter.@print_struct(&self, String type, String name; @body()) {
 }
 
 macro void CodeWriter.print_module(&self, String name) {
-  self.@print_stmt() {
+  self.@print_stmt({}, 0) {
     self.printf("module %s", name);
   };
   self.printn();
