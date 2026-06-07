@@ -15,6 +15,7 @@ HashMap{String, String} user_types @private;
 HashMap{String, String} builtin_types @private;
 HashSet{String} builtin_keywords @private;
 HashMap{String, String} custom_types @private;
+HashMap{String, String} custom_names @private;
 
 fn void init_maps() @init {
   user_types.tinit();
@@ -43,6 +44,10 @@ fn void init_maps() @init {
   custom_types["CChar*"] = "ZString";
   custom_types["CChar**"] = "ZString[]";
   custom_types["CChar*[]"] = "ZString[]";
+
+  custom_names.tinit();
+  custom_names["ImTextureID_Invalid"] = "IM_TEXTURE_ID_INVALID";
+  custom_names["ImFontAtlasRectId_Invalid"] = "IM_FONT_ATLAS_RECT_ID_INVALID";
 }
 
 fn Maybe{Type} List{TypeDef}.find_enum_type(&self, String enum_name) {
@@ -116,4 +121,8 @@ fn sz? function_index_of_fmt(List{FunctionArgument}* arguments) {
 
 fn String? get_custom_type(String type) {
   return custom_types.get(type);
+}
+
+fn String? get_custom_name(String name) {
+  return custom_names.get(name);
 }

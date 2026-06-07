@@ -83,6 +83,7 @@ macro void CodeWriter.@print_stmt(&self, Comments comments, sz idx, String end =
   self.print(self.indent_string);
   @body();
   if (try comment = comments.attached.get()) {
+    // TODO: align the comments properly
     self.printfn("%s %s", end, comment);
   } else {
     self.printn(end);

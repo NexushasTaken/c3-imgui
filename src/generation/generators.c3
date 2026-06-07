@@ -54,28 +54,12 @@ fn void generate_defines(CodeWriter* c, Api* api) {
   c.print_module("imgui");
 
   foreach (idx, entry : api.defines) {
-    // Ignores
-    if (entry.name.starts_with("IM_MSVC")) {
-      continue;
-    }
-    // unused in the generated bindings
-    // TODO: should these really be ignored?
-    if (entry.name == "ImTextureID_Invalid") {
-      continue;
-    }
-    if (entry.name == "ImFontAtlasRectId_Invalid") {
-      continue;
-    }
-
-    if (try content = entry.content.get()) {
-      if (content == "IM_COUNTOF") {
-        continue;
-      }
-    }
-
-    // Generation
     c.@print_stmt(entry.comments, idx) {
-      c.printf("const %s = ", entry.name);
+      if (try name = gen_utils::get_custom_name(entry.name)) {
+        c.printf("const %s = ", name);
+      } else {
+        c.printf("const %s = ", entry.name);
+      }
       if (try content = entry.content.get()) {
         c.printf("%s", content);
       } else {

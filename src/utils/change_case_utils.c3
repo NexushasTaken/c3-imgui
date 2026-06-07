@@ -248,6 +248,10 @@ fn void test_to_constant_case() @test {
   @assert_equal(to_constant_case("ITSWorking!"), "ITS_WORKING");
   @assert_equal(to_constant_case("hello_world"), "HELLO_WORLD");
   @assert_equal(to_constant_case("helloWorld"), "HELLO_WORLD");
+  // FIX: needs more consideration here.
+  // @assert_equal(to_constant_case("DRAW16_FPS"), "DRAW16_FPS");
+  // @assert_equal(to_constant_case("Draw16_FPS"), "DRAW16_FPS");
+  // @assert_equal(to_constant_case("Draw16FPS"), "DRAW16FPS");
 }
 
 fn void test_to_pascal_case() @test {

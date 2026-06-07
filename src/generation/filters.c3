@@ -17,14 +17,6 @@ fn bool filter_defines(Define* entry) {
   if (entry.name.starts_with("IM_MSVC")) {
     return true;
   }
-  // unused in the generated bindings
-  // TODO: should these really be ignored?
-  if (entry.name == "ImTextureID_Invalid") {
-    return true;
-  }
-  if (entry.name == "ImFontAtlasRectId_Invalid") {
-    return true;
-  }
 
   if (try content = entry.content.get()) {
     if (content == "IM_COUNTOF") {
