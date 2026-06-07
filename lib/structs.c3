@@ -47,7 +47,7 @@ struct ImVector_ImGuiTextRange {
 struct ImVector_char {
   CInt size;
   CInt capacity;
-  CChar* data;
+  ZString data;
 }
 
 struct ImVector_ImGuiStoragePair {
@@ -265,8 +265,8 @@ struct ImGuiKeyData {
   float analog_value;
 }
 
-alias ImGuiIO_GetClipboardTextFn = fn CChar*(void* user_data);
-alias ImGuiIO_SetClipboardTextFn = fn void(void* user_data, CChar* text);
+alias ImGuiIO_GetClipboardTextFn = fn ZString(void* user_data);
+alias ImGuiIO_SetClipboardTextFn = fn void(void* user_data, ZString text);
 struct ImGuiIO {
   ImGuiConfigFlags config_flags;
   ImGuiBackendFlags backend_flags;
@@ -274,8 +274,8 @@ struct ImGuiIO {
   ImVec2 display_framebuffer_scale;
   float delta_time;
   float ini_saving_rate;
-  CChar* ini_filename;
-  CChar* log_filename;
+  ZString ini_filename;
+  ZString log_filename;
   void* user_data;
   ImFontAtlas* fonts;
   ImFont* font_default;
@@ -314,8 +314,8 @@ struct ImGuiIO {
   bool config_debug_begin_return_value_loop;
   bool config_debug_ignore_focus_loss;
   bool config_debug_ini_settings;
-  CChar* backend_platform_name;
-  CChar* backend_renderer_name;
+  ZString backend_platform_name;
+  ZString backend_renderer_name;
   void* backend_platform_user_data;
   void* backend_renderer_user_data;
   void* backend_language_user_data;
@@ -382,7 +382,7 @@ struct ImGuiInputTextCallbackData {
   ImWchar event_char;
   bool event_activated;
   bool buf_dirty;
-  CChar* buf;
+  ZString buf;
   CInt buf_text_len;
   CInt buf_size;
   CInt cursor_pos;
@@ -409,8 +409,8 @@ struct ImGuiPayload {
 }
 
 struct ImGuiTextFilter_ImGuiTextRange {
-  CChar* b;
-  CChar* e;
+  ZString b;
+  ZString e;
 }
 
 struct ImGuiTextFilter {
@@ -537,7 +537,7 @@ struct ImDrawList {
   ImVector_ImTextureRef texture_stack;
   ImVector_ImU8 callbacks_data_buf;
   float fringe_scale;
-  CChar* owner_name;
+  ZString owner_name;
 }
 
 struct ImDrawData {
@@ -667,7 +667,7 @@ struct ImFontAtlas {
   ImVector_ImDrawListSharedDataPtr draw_list_shared_datas;
   ImFontAtlasBuilder* builder;
   ImFontLoader* font_loader;
-  CChar* font_loader_name;
+  ZString font_loader_name;
   void* font_loader_data;
   CUInt font_loader_flags;
   CInt ref_count;
@@ -723,9 +723,9 @@ struct ImGuiViewport {
   void* platform_handle_raw;
 }
 
-alias ImGuiPlatformIO_Platform_GetClipboardTextFn = fn CChar*(ImGuiContext* ctx);
-alias ImGuiPlatformIO_Platform_SetClipboardTextFn = fn void(ImGuiContext* ctx, CChar* text);
-alias ImGuiPlatformIO_Platform_OpenInShellFn = fn bool(ImGuiContext* ctx, CChar* path);
+alias ImGuiPlatformIO_Platform_GetClipboardTextFn = fn ZString(ImGuiContext* ctx);
+alias ImGuiPlatformIO_Platform_SetClipboardTextFn = fn void(ImGuiContext* ctx, ZString text);
+alias ImGuiPlatformIO_Platform_OpenInShellFn = fn bool(ImGuiContext* ctx, ZString path);
 alias ImGuiPlatformIO_Platform_SetImeDataFn = fn void(ImGuiContext* ctx, ImGuiViewport* viewport, ImGuiPlatformImeData* data);
 struct ImGuiPlatformIO {
   ImGuiPlatformIO_Platform_GetClipboardTextFn platform_get_clipboard_text_fn;

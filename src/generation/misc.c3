@@ -58,6 +58,14 @@ fn String type_to_string(Type* self, Api* api) {
   if (try type_details = self.type_details.get()) {
     return string::tformat("fn %s(%s)", type_to_string(&type_details.return_type, api), type_arguments_to_string(&type_details.arguments, api));
   }
-  return type_description_to_string(self.description, api);
+  String type = type_description_to_string(self.description, api);
+  // TODO: verify these if CChar* can be ZString
+  if (type == "CChar*") {
+    return "ZString";
+  }
+  if (type == "CChar*[]") {
+    return "ZString[]";
+  }
+  return type;
 }
 
