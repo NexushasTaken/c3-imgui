@@ -83,7 +83,7 @@ fn void render_update_texture(ImTextureData* tex) @private
         tex.set_status(ImTextureStatus.OK);
     }
     if (tex.status == ImTextureStatus.WANT_DESTROY) {
-        // tex.set_tex_id(ImTextureID_Invalid); // TODO: replace to this
+        tex.set_tex_id(imgui::IM_TEXTURE_ID_INVALID);
         tex.set_tex_id(-1);
         tex.set_status(ImTextureStatus.DESTROYED);
     }
