@@ -16,13 +16,17 @@ import generator::utils;
 // Generators Helpers
 //-----------------------------------------------------------------------------
 
-fn String generate_function_arguments(Api* api, String function_name, List{FunctionArgument}* arguments) {
+fn String generate_function_arguments(Api* api, bool is_class_method, String function_name, List{FunctionArgument}* arguments) {
   DString argument;
   argument.tinit();
 
   foreach (idx, entry : arguments) {
     if (idx != 0) {
       argument.append(", ");
+    }
+    if (idx == 0 && is_class_method) {
+      argument.append("&self");
+      continue;
     }
     if (entry.is_varargs) {
       argument.appendf("args...");
@@ -260,8 +264,9 @@ fn void generate_functions(CodeWriter* c, Api* api) {
       function_name = utils::to_snake_case(function_name);
     }
 
+    bool is_class_method = entry.original_class.has_value && !entry.is_static;
     String type = misc::type_to_string(&entry.return_type, api);
-    String arguments = generate_function_arguments(api, function_name, &entry.arguments);
+    String arguments = generate_function_arguments(api, is_class_method, function_name, &entry.arguments);
 
     foreach (argument_entry : entry.arguments) {
       if (try argument_type = argument_entry.type.get()) {
