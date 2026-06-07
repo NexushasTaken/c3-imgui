@@ -41,8 +41,8 @@ fn void generate(Api* api) {
 }
 
 fn void main() {
-  Object* imgui_data = get_json_from_file("bindings/imgui.json");
-  Object* imconfig_data = get_json_from_file("bindings/imgui_imconfig.json");
+  Object* imgui_data = get_json_from_file("bindings/dcimgui.json");
+  Object* imconfig_data = get_json_from_file("bindings/dcimgui_imconfig.json");
 
   Api imgui_api = api::to_api(imgui_data);
   Api imconfig_api = api::to_api(imconfig_data);

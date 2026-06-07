@@ -3,3 +3,7 @@ imgui
 linux-x64
 build
 target
+
+**/*.o
+**/*.a
+/imgui.ini

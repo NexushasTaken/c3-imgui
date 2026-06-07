@@ -2,8 +2,8 @@
 // **DO NOT EDIT DIRECTLY**
 // https://github.com/dearimgui/dear_bindings
 
-#include "imgui.h"
-#include "imgui_internal.h"
+#include "imgui/imgui.h"
+#include "imgui/imgui_internal.h"
 
 #include <stdio.h>
 
@@ -14,7 +14,7 @@
 #define DEAR_BINDINGS_INTERNAL_GLUE_CODE
 namespace cimgui
 {
-#include "imgui.h"
+#include "dcimgui.h"
 }
 #undef DEAR_BINDINGS_INTERNAL_GLUE_CODE
 
