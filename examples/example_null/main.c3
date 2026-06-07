@@ -26,9 +26,10 @@ fn void main() {
         imgui::new_frame();
 
         static float f = 0.0f;
-        // imgui::text("Hello, world!");
+        // TODO: is the varargs will works though?
+        imgui::text("Hello, world!");
         imgui::slider_float("float", &f, 0.0f, 1.0f);
-        // imgui::text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.framerate, io.framerate);
+        imgui::text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.framerate, io.framerate);
         imgui::show_demo_window(null);
 
         imgui::render();

@@ -8,6 +8,7 @@ import std::collections::set;
 import generator::info::typedefs;
 import generator::info::type;
 import generator::info::api;
+import generator::info::function;
 import generator::utils;
 
 HashMap{String, String} user_types @private;
@@ -95,4 +96,14 @@ fn String? fix_builtin_type(String type) {
 
 fn String? get_user_type(String type) {
   return user_types.get(type);
+}
+
+fn sz? function_index_of_fmt(List{FunctionArgument}* arguments) {
+  foreach (idx, entry : arguments) {
+    if (entry.is_varargs) {
+      return idx - 1;
+    }
+  }
+
+  return NOT_FOUND~;
 }

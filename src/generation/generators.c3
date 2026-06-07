@@ -24,15 +24,19 @@ fn String generate_function_arguments(Api* api, String function_name, List{Funct
     if (idx != 0) {
       argument.append(", ");
     }
-    if (try argument_type = entry.type.get()) {
-      if (try argument_type.type_details.get()) {
-        argument.appendf("%s_%s", utils::to_pascal_case(function_name), entry.name)!!;
-      } else {
-        argument.append(misc::type_to_string(&argument_type, api));
+    if (entry.is_varargs) {
+      argument.appendf("args...");
+    } else {
+      if (try argument_type = entry.type.get()) {
+        if (try argument_type.type_details.get()) {
+          argument.appendf("%s_%s", utils::to_pascal_case(function_name), entry.name)!!;
+        } else {
+          argument.append(misc::type_to_string(&argument_type, api));
+        }
+        argument.append(" ");
       }
-      argument.append(" ");
+      argument.appendf("%s", gen_utils::fix_name(entry.name));
     }
-    argument.appendf("%s", gen_utils::fix_name(entry.name));
   }
 
   return argument.tcopy_str();
@@ -272,6 +276,10 @@ fn void generate_functions(CodeWriter* c, Api* api) {
     c.@print_stmt() {
       c.printf("fn %s %s(", type, function_name);
       c.printf("%s) @cname(\"%s\")", arguments, cname);
+      // TODO: fmt must be a String, but the api is CChar*
+      // if (try index = gen_utils::function_index_of_fmt(&entry.arguments)) {
+      //   c.printf(" @format(%s)", index);
+      // }
     };
   }
 }

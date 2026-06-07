@@ -38,9 +38,6 @@ fn bool filter_defines(Define* entry) {
 fn bool filter_functions_vaargs(Function* entry, any _api) {
   Api* api = (Api*)_api;
   foreach (idx, argument_entry : entry.arguments) {
-    if (argument_entry.is_varargs) {
-      return true;
-    }
     if (try type = argument_entry.type.get()) {
       if (misc::type_to_string(&type, api) == "va_list") {
         return true;
