@@ -59,15 +59,8 @@ fn String type_to_string(Type* self, Api* api) {
     return string::tformat("fn %s(%s)", type_to_string(&type_details.return_type, api), type_arguments_to_string(&type_details.arguments, api));
   }
   String type = type_description_to_string(self.description, api);
-  // TODO: verify these if CChar* can be ZString
-  if (type == "CChar*") {
-    return "ZString";
-  }
-  if (type == "CChar**") {
-    return "ZString[]";
-  }
-  if (type == "CChar*[]") {
-    return "ZString[]";
+  if (try custom_type = gen_utils::get_custom_type(type)) {
+    return custom_type;
   }
   return type;
 }

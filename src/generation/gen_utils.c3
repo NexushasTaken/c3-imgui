@@ -14,6 +14,7 @@ import generator::utils;
 HashMap{String, String} user_types @private;
 HashMap{String, String} builtin_types @private;
 HashSet{String} builtin_keywords @private;
+HashMap{String, String} custom_types @private;
 
 fn void init_maps() @init {
   user_types.tinit();
@@ -37,6 +38,11 @@ fn void init_maps() @init {
   builtin_keywords.tinit();
   builtin_keywords.add("sz");
   builtin_keywords.add("usz");
+
+  custom_types.tinit();
+  custom_types["CChar*"] = "ZString";
+  custom_types["CChar**"] = "ZString[]";
+  custom_types["CChar*[]"] = "ZString[]";
 }
 
 fn Maybe{Type} List{TypeDef}.find_enum_type(&self, String enum_name) {
@@ -106,4 +112,8 @@ fn sz? function_index_of_fmt(List{FunctionArgument}* arguments) {
   }
 
   return NOT_FOUND~;
+}
+
+fn String? get_custom_type(String type) {
+  return custom_types.get(type);
 }
