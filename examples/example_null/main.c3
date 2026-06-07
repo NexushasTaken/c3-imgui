@@ -11,7 +11,7 @@ import imgui;
 import imgui_impl_null;
 
 fn void main() {
-    // IMGUI_CHECKVERSION();
+    imgui::checkversion();
 
     imgui::create_context(null);
     ImGuiIO* io = imgui::get_io();
